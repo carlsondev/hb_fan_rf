@@ -23,10 +23,32 @@ Small changes made to the original zip (no protocol changes):
 Done on real fans (303.9 MHz, details below): all three fans (Living Room 0001, Bedroom 1100, Greenhouse 1001) respond to all four speed codes (11 off, 10 high, 01 medium, 00 low). The Greenhouse frames were predicted by the checksum formula, so the formula is confirmed on a third address. The Greenhouse only responds with the board very close to it. The Living Room fan starts from off at any speed (no need to go through high).
 
 Not yet done (next, in order):
-1. Step 3 of the project: present the esp-matter plan before writing it.
+1. Step 3 of the project: esp-matter firmware (plan presented 2026-11-21, decisions below).
 
-Matter firmware requirements noted so far:
-- Kick-start: from off, a request for medium or low sends high first, waits a few seconds, then sends the target. (Fans start more reliably at high. The Living Room fan did start directly on low in testing, so this is insurance.) Whether low also gets the kick, and the kick length, to settle in the plan.
+Matter firmware decisions (2026-11-21):
+- Controller: Apple Home. HomePods / Apple TVs are the Thread border routers; the Thread mesh already has many Eve switches.
+- Topology: three units, one per fan (the fans are too far apart, with obstructions, for one board). Each unit is a plain Matter Fan device (one endpoint, no bridge), a USB-powered Thread router. One firmware image; each board stores its fan's DIP code in NVS, set once over the console.
+- Kick-start: from off, low or medium sends high for about 3 s, then the target. The remote itself always passes through high from off (off -> high -> med -> low), so this matches its behavior.
+- Repeats: 20 per command by default, configurable (the Greenhouse got 30).
+- After reboot: restore the last state from NVS without transmitting.
+- Later phase, not v1: receive the remote's frames on GDO2 so Matter follows the physical remote. GDO2 is insulated but left unattached until then.
+- Check in step 1: esp-matter support for IDF v6.0.2 and the H2, and how Apple Home presents a Matter fan's speed (slider vs steps) before building the speed mapping.
+
+Step 1 results (2026-11-21):
+- esp-matter `release/v1.6.1` (recommends IDF v6.0.2) installed at `~/esp/esp-matter` with `./install.sh --no-host-tool`. Its stock `examples/all_device_types_app` builds for esp32h2 (one upstream connectedhomeip `-Wmaybe-uninitialized` warning, camera cluster), 2.0 MB app, 48% of its single 3.9 MB app partition free (that H2 partition table has no OTA slot).
+- Commissioned to Apple Home over BLE with the test code 3497-011-2332 ("Uncertified Accessory", Add Anyway).
+- Apple Home shows a continuous speed slider for a Matter fan, both with SpeedMax 100 and with SpeedMax 3 on a fresh pairing. It does not snap to steps.
+- Each optional Fan Control feature becomes a control in Home: rocking shows "Oscillate", airflow direction shows a round arrow button. With only MultiSpeed (and Step) those disappear. Our firmware adds no rocking, wind or airflow direction. Home also showed a Manual/Auto mode switch on the first build; recheck on ours.
+- Home writes repeatedly while the slider is dragged (about every 250 ms). The firmware must debounce (wait until writes stop, about 0.5 to 1 s) before transmitting RF.
+- Plan: round any percent to the nearest of low/medium/high and report the rounded value back (33/66/100), then see whether the Home slider settles there.
+Step 2 results (2026-11-21), our `matter/` app (`hb_fan_matter`):
+- Built from the esp-matter light example's setup: one Fan endpoint, MultiSpeed only (SpeedMax 3, FanModeSequence OffLowMedHigh), DIP code in NVS via `matter esp hbfan dip <dddd>` (validated, survives reboot), BOOT held 5 s = factory reset, every Fan Control write logged. No RF yet. Zero build warnings. 1.6 MB, fits the light example's two 1.9 MB OTA slots (15% free).
+- Apple Home with this app: only on/off and the speed slider. No Oscillate, direction button or Manual/Auto switch.
+- What Home writes: tile on = `PercentSetting 100`; slider drag = `PercentSetting` every ~0.25 s with intermediate values, final value about 0.5 s after the finger stops; slider to zero = `PercentSetting 0`; tile off = `FanMode 0` (no percent write). No SpeedSetting writes seen. The slider does not snap.
+- Only the attribute Home wrote reaches the app callback; step 3 sets FanMode / SpeedSetting / PercentCurrent itself.
+- Off then on with the tile: slider set to 70%, tile off wrote `FanMode 0`, tile on wrote `FanMode 3` (High), not a percent. Home then showed 70%, because the step 2 app left `PercentSetting` at 70 when the fan went off. From a fresh state (PercentSetting 0), tile on wrote `PercentSetting 100` instead. Decision (Ben, 2026-11-21): resume the last speed. FanMode High/On while off turns the fan on at the last non-zero speed and keeps reporting it; with no saved speed, it turns on at high.
+- esp-matter keeps PercentSetting / SpeedSetting volatile (`set_deferred_persistence` refuses them), so restoring state after reboot needs our own NVS record.
+- Runbook: after removing the accessory in Home, the board stayed in a Home-opened pairing window with a random passcode, and re-adding with the test code failed (PASE error 38). Fix: `matter device factoryreset` on the console, then re-add. With the board advertising, add it in Home via "My Accessory Isn't Shown Here" and the code, not the generic "Matter Accessory" tiles.
 
 ## RF test results (2026-11-21)
 
