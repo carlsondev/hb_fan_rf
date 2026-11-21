@@ -45,19 +45,23 @@ static const char *TAG = "cc1101";
 // Status registers (read with burst bit set)
 #define STS_PARTNUM 0x30
 #define STS_VERSION 0x31
+#define STS_RSSI 0x34
 #define STS_MARCSTATE 0x35
 
 // Command strobes
 #define CMD_SRES 0x30
 #define CMD_SCAL 0x33
+#define CMD_SRX 0x34
 #define CMD_STX 0x35
 #define CMD_SIDLE 0x36
+#define CMD_SFRX 0x3A
 #define CMD_SFTX 0x3B
 
 #define HDR_READ 0x80
 #define HDR_BURST 0x40
 
 #define MARC_IDLE 0x01
+#define MARC_RX 0x0D
 #define MARC_TX 0x13
 
 #define XTAL_HZ 26000000ULL
@@ -112,6 +116,11 @@ static uint8_t read_status(uint8_t addr)
 uint8_t cc1101_partnum(void) { return read_status(STS_PARTNUM); }
 uint8_t cc1101_version(void) { return read_status(STS_VERSION); }
 uint8_t cc1101_marcstate(void) { return read_status(STS_MARCSTATE) & 0x1F; }
+
+esp_err_t cc1101_write_reg(uint8_t addr, uint8_t val)
+{
+    return write_reg(addr, val);
+}
 
 uint8_t cc1101_read_reg(uint8_t addr)
 {
@@ -241,6 +250,26 @@ esp_err_t cc1101_tx_begin(void)
         ESP_LOGW(TAG, "did not reach TX, MARCSTATE=0x%02x", cc1101_marcstate());
     }
     return err;
+}
+
+esp_err_t cc1101_rx_begin(void)
+{
+    ESP_RETURN_ON_ERROR(strobe(CMD_SIDLE), TAG, "idle");
+    ESP_RETURN_ON_ERROR(strobe(CMD_SFRX), TAG, "flush");
+    ESP_RETURN_ON_ERROR(strobe(CMD_SRX), TAG, "rx");
+    esp_err_t err = wait_state(MARC_RX, 5);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "did not reach RX, MARCSTATE=0x%02x", cc1101_marcstate());
+    }
+    return err;
+}
+
+int cc1101_rssi_dbm(void)
+{
+    // Datasheet section 17.3: two's complement in 0.5 dB steps, minus an offset (~74 dB).
+    int raw = read_status(STS_RSSI);
+    int v = raw >= 128 ? raw - 256 : raw;
+    return v / 2 - 74;
 }
 
 esp_err_t cc1101_tx_end(void)

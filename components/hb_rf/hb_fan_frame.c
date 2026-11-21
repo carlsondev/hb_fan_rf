@@ -59,9 +59,9 @@ bool hb_frame_build(const char *dip_card, hb_speed_code_t speed, char out[HB_FRA
     for (int i = 0; i < 4; i++) {
         out[4 + i] = dip_card[3 - i];
     }
-    // bits 8-13: fixed 111111 (light state is probably here; unknown so far)
+    // bits 8-13: 111111 as in every capture (possibly the light's dim level)
     memcpy(out + 8, "111111", 6);
-    // bit 14: 0, bits 15-16: speed, bit 17: 1
+    // bit 14: light, 0 = on (ignored by fans without a light kit); bits 15-16: speed; bit 17: 1
     out[14] = '0';
     out[15] = (speed & 0x2) ? '1' : '0';
     out[16] = (speed & 0x1) ? '1' : '0';
@@ -72,5 +72,25 @@ bool hb_frame_build(const char *dip_card, hb_speed_code_t speed, char out[HB_FRA
         out[18 + i] = (c & (0x8 >> i)) ? '1' : '0';
     }
     out[HB_FRAME_BITS] = '\0';
+    return true;
+}
+
+bool hb_frame_parse(const char *bits22, char dip_card[5], hb_speed_code_t *speed, bool *light_on)
+{
+    if (!hb_frame_checksum_ok(bits22)) {
+        return false;
+    }
+    if (memcmp(bits22, "0111", 4) != 0 || bits22[17] != '1') {
+        return false;
+    }
+    // bits 4-7 carry the DIP switches in reverse order (switch 4 first)
+    for (int i = 0; i < 4; i++) {
+        dip_card[i] = bits22[7 - i];
+    }
+    dip_card[4] = '\0';
+    *speed = (hb_speed_code_t)((bit_at(bits22, 15) << 1) | bit_at(bits22, 16));
+    if (light_on != NULL) {
+        *light_on = bits22[14] == '0';
+    }
     return true;
 }

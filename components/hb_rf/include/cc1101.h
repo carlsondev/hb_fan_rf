@@ -30,12 +30,22 @@ esp_err_t cc1101_tx_begin(void);
 // Returns to IDLE.
 esp_err_t cc1101_tx_end(void);
 
+// Enters RX; demodulated data appears on GDO2 (IOCFG2 = 0x0D, async serial data out).
+// Leave with cc1101_tx_end() (IDLE) or cc1101_tx_begin().
+esp_err_t cc1101_rx_begin(void);
+
+// Received signal strength in dBm (approximate; the offset is band-dependent). Valid in RX.
+int cc1101_rssi_dbm(void);
+
 uint8_t cc1101_partnum(void);   // expect 0x00
 uint8_t cc1101_version(void);   // expect 0x14 (some clones 0x04)
 uint8_t cc1101_marcstate(void); // 0x01 IDLE, 0x13 TX
 
 // Reads a configuration register (0x00-0x2E). For diagnostics.
 uint8_t cc1101_read_reg(uint8_t addr);
+
+// Writes a configuration register. For diagnostics (e.g. forcing a GDO pin level).
+esp_err_t cc1101_write_reg(uint8_t addr, uint8_t val);
 
 #ifdef __cplusplus
 }

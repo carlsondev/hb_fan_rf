@@ -22,6 +22,7 @@
 #include "esp_log.h"
 #include "hb_fan_frame.h"
 #include "hb_fan_tx.h"
+#include "rx_test.h"
 #include "test_mode.h"
 
 // ---- Wiring (check these against your DevKitM-1 header labels) ----
@@ -31,7 +32,7 @@
 #define PIN_MISO 0
 #define PIN_CS 1
 #define PIN_GDO0 10  // RMT output -> CC1101 GDO0 (TX data)
-// GDO2 is not used yet; wire it to GPIO 11 for receiving later.
+// GDO2 -> GPIO 11, used by the `rx` command (rx_test.c).
 
 #define DEFAULT_FREQ_HZ 303900000UL
 #define DEFAULT_REPEATS 10
@@ -171,6 +172,7 @@ void app_main(void)
     register_cmd("freq", "freq <MHz>: retune the carrier", cmd_freq);
     register_cmd("selftest", "check frame builder against captures", cmd_selftest);
     test_mode_register_cmd();
+    rx_test_register_cmd();
 
     ESP_ERROR_CHECK(esp_console_start_repl(repl));
 }
