@@ -1,5 +1,7 @@
 // Host test: gcc -I../components/hb_rf/include ../components/hb_rf/hb_fan_frame.c test_frame.c -o test_frame
 // Checks the frame builder against the frames decoded from the Flipper captures.
+// Capture file names (Living_low.sub etc.) predate the confirmed speed map: the "low" file is off,
+// "med1" is low, "med2" is medium.
 #include <stdio.h>
 #include <string.h>
 
@@ -13,13 +15,13 @@ typedef struct {
 } vec_t;
 
 static const vec_t k_vecs[] = {
-    {"Living low", "0001", HB_SPEED_LOW, "0111100011111101111101"},
-    {"Living med1", "0001", HB_SPEED_CODE_00, "0111100011111100011010"},
-    {"Living med2", "0001", HB_SPEED_CODE_01, "0111100011111100111011"},
+    {"Living off", "0001", HB_SPEED_OFF, "0111100011111101111101"},
+    {"Living low", "0001", HB_SPEED_LOW, "0111100011111100011010"},
+    {"Living med", "0001", HB_SPEED_MED, "0111100011111100111011"},
     {"Living high", "0001", HB_SPEED_HIGH, "0111100011111101011100"},
-    {"Bed low", "1100", HB_SPEED_LOW, "0111001111111101110010"},
-    {"Bed med1", "1100", HB_SPEED_CODE_00, "0111001111111100011111"},
-    {"Bed med2", "1100", HB_SPEED_CODE_01, "0111001111111100110000"},
+    {"Bed off", "1100", HB_SPEED_OFF, "0111001111111101110010"},
+    {"Bed low", "1100", HB_SPEED_LOW, "0111001111111100011111"},
+    {"Bed med", "1100", HB_SPEED_MED, "0111001111111100110000"},
     {"Bed high", "1100", HB_SPEED_HIGH, "0111001111111101010001"},
 };
 

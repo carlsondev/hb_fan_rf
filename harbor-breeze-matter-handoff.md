@@ -101,6 +101,7 @@ bit:  0  1-3  4-7   8-13    14  15-16  17  18-21
 - ADDR: the DIP code sent switch 4 first. Card 0001 goes out as `1000`; card 1100 goes out as `0011`. Card 1001 is a palindrome, so it goes out as `1001`.
 - Bits 8-13: `111111` in every capture. Unknown purpose; the light state is the best guess, since the light didn't change during these captures.
 - SPEED (bits 15-16): absolute, not "next". `11` = low, `10` = high. `00` and `01` are medium and off in some order (see open questions).
+  - Correction (2026-11-21, tested on the Living Room fan): `11` = off, `10` = high, `01` = medium, `00` = low. See STATUS.md.
 - Bit 17 was `1` in every capture.
 
 ### Captured frames

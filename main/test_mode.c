@@ -43,13 +43,13 @@ typedef struct {
 } step_t;
 
 static const step_t k_steps[] = {
-    {"Living low (captured)", "0001", 3, "0111100011111101111101", &k_living},
-    {"Living code 00 (off or med?)", "0001", 0, NULL, &k_living},
-    {"Living code 01 (off or med?)", "0001", 1, NULL, &k_living},
+    {"Living off (captured)", "0001", 3, "0111100011111101111101", &k_living},
+    {"Living low", "0001", 0, NULL, &k_living},
+    {"Living medium", "0001", 1, NULL, &k_living},
     {"Living high (captured)", "0001", 2, "0111100011111101011100", &k_living},
-    {"Greenhouse low (predicted)", "1001", 3, NULL, &k_greenhouse},
+    {"Greenhouse off (predicted)", "1001", 3, NULL, &k_greenhouse},
     {"Greenhouse high (predicted)", "1001", 2, NULL, &k_greenhouse},
-    {"Bedroom low (captured)", "1100", 3, "0111001111111101110010", &k_bedroom},
+    {"Bedroom off (captured)", "1100", 3, "0111001111111101110010", &k_bedroom},
 };
 #define NUM_STEPS ((int)(sizeof(k_steps) / sizeof(k_steps[0])))
 

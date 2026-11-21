@@ -3,14 +3,14 @@
 // Commands (type `help` in the serial monitor):
 //   info                      CC1101 part/version/state
 //   raw  <22 bits> [repeats]  send a captured frame as-is
-//   fan  <dip> <code> [rep]   build and send, e.g. `fan 0001 11` (Living Room, low)
+//   fan  <dip> <code> [rep]   build and send, e.g. `fan 0001 10` (Living Room, high)
 //   freq <MHz>                retune, e.g. `freq 303.875`
 //   selftest                  check the frame builder against the Flipper captures
 //   step [n]                  list the BOOT-button test steps, or jump to step n
 //
 // BOOT button test mode (see test_mode.h): short press sends the current step, hold 1 s for next.
 //
-// Speed codes: 11 = low, 10 = high, 00 / 01 = medium and off (one each, to be confirmed).
+// Speed codes: 11 = off, 10 = high, 01 = medium, 00 = low.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,7 +58,7 @@ static int cmd_info(int argc, char **argv)
 
 static int cmd_regs(int argc, char **argv)
 {
-    // Config registers 0x00-0x2E. After init, expect e.g. IOCFG0(0x02)=0d PKTCTRL0(0x08)=32
+    // Config registers 0x00-0x2E. After init, expect e.g. IOCFG0(0x02)=2e PKTCTRL0(0x08)=32
     // FREQ2..0(0x0d-0x0f)=0b b0 3f. Power-on defaults instead (3f / 45 / 1e c4 ec) mean the chip reset.
     for (int a = 0; a <= 0x2E; a++) {
         printf("%02x:%02x%s", a, cc1101_read_reg((uint8_t)a), (a % 8 == 7) ? "\n" : "  ");
@@ -167,7 +167,7 @@ void app_main(void)
     register_cmd("info", "CC1101 part/version/state", cmd_info);
     register_cmd("regs", "dump CC1101 config registers", cmd_regs);
     register_cmd("raw", "raw <22 bits> [repeats]: send a frame as-is", cmd_raw);
-    register_cmd("fan", "fan <dip> <code> [repeats]: e.g. fan 0001 11", cmd_fan);
+    register_cmd("fan", "fan <dip> <code> [repeats]: 11 off, 10 high, 01 med, 00 low", cmd_fan);
     register_cmd("freq", "freq <MHz>: retune the carrier", cmd_freq);
     register_cmd("selftest", "check frame builder against captures", cmd_selftest);
     test_mode_register_cmd();

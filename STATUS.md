@@ -17,13 +17,55 @@ Small changes made to the original zip (no protocol changes):
 - `sdkconfig.defaults`: 4 MB flash.
 - `main/test_mode.c/.h`: button test mode, `step` console command. Uses `espressif/led_strip` 3.1.1 (RMT at 16 MHz, an exact divisor of the H2's 32 MHz clock).
 - `cc1101.c` / `main.c`: `cc1101_read_reg()`, `regs` console command, MARCSTATE trace on TX timeout.
+- `cc1101.c`: `IOCFG0 = 0x2E` (GDO0 high impedance) instead of 0x0D. Transmit verified on the Living Room fan.
+- Speed labels renamed to the confirmed map (`HB_SPEED_LOW/MED/HIGH/OFF` = 0/1/2/3; values and frames unchanged) in the header, console help, README, test-mode steps and host test.
+
+Done on real fans (303.9 MHz, details below): all three fans (Living Room 0001, Bedroom 1100, Greenhouse 1001) respond to all four speed codes (11 off, 10 high, 01 medium, 00 low). The Greenhouse frames were predicted by the checksum formula, so the formula is confirmed on a third address. The Greenhouse only responds with the board very close to it. The Living Room fan starts from off at any speed (no need to go through high).
 
 Not yet done (next, in order):
-1. Living Room replay: fan off, then button step 1 or `raw 0111100011111101111101`.
-2. Codes `00` / `01` on Living Room (steps 2 and 3) to find which is off.
-3. Greenhouse predicted frames (steps 5 and 6) to test the checksum.
-4. If no response: `freq 304.25` or `freq 303.875`, and/or more repeats.
-5. Then step 3 of the project: present the esp-matter plan before writing it.
+1. Step 3 of the project: present the esp-matter plan before writing it.
+
+Matter firmware requirements noted so far:
+- Kick-start: from off, a request for medium or low sends high first, waits a few seconds, then sends the target. (Fans start more reliably at high. The Living Room fan did start directly on low in testing, so this is insurance.) Whether low also gets the kick, and the kick length, to settle in the plan.
+
+## RF test results (2026-11-21)
+
+The real remote cycles Off -> High -> Medium -> Low -> Off (not Off -> Low -> Med -> High as the handoff assumed).
+
+| Fan state before | Sent | Carrier / repeats | Result |
+|---|---|---|---|
+| Living off | `raw 0111100011111101111101` (captured low) | 303.9 MHz / 10 | No response |
+| Living off | `raw 0111100011111101011100` (captured high) | 303.9 MHz / 10 | Fan started on high. First confirmed CC1101 control. |
+| Living high | `fan 0001 00` | 303.9 MHz / 10 | Not sent: CC1101 stopped answering SPI (all reads 0xFF) about 20 s after the high send ended, with nothing touched. |
+| Living off | `raw 0111100011111101011100` (captured high), after insulated rewire, `IOCFG0 = 0x2E` | 303.9 MHz / 10 | Fan started on high. TX works with GDO0 high impedance. |
+| Living high | `fan 0001 00` | 303.9 MHz / 10 | Slowed down, did not turn off. Looked like low, maybe medium (hard to tell by eye). |
+| Living running (code 00) | `fan 0001 11` | 303.9 MHz / 10 | Fan turned off. Code `11` is OFF, not low as the handoff assumed. Explains the earlier "no response" from off. |
+| Living off | `fan 0001 01` | 303.9 MHz / 10 | Fan started; looked like medium or high. |
+| Living on code 01 | `fan 0001 00` | 303.9 MHz / 10 | No visible change. 00 vs 01 (low vs medium) still unresolved by eye. |
+| Living after remote OFF -> HIGH | (remote press) | | Fan sped up, so 01/00 are both below high. |
+| Living on remote MED | `fan 0001 00 20` | 303.9 MHz / 20 | Fan slowed down. Code `00` is LOW. |
+| Living low | `fan 0001 01 20` | 303.9 MHz / 20 | Fan sped up to medium. Code `01` is MEDIUM. |
+| Living off | `fan 0001 00 20` (renamed firmware) | 303.9 MHz / 20 | Fan started on low. It does not need to start at high. |
+| Greenhouse off | `fan 1001 10` (predicted high) x3 | 303.9 MHz / 20, 20, 50 | No response (first send was before the wall switches were on). |
+| Greenhouse off | `fan <dip> 10 20` for all 14 DIPs except 0001 and 1100 | 303.9 MHz / 20 each | No response at any code (possibly a slight movement, unconfirmed). |
+| Bedroom low-medium | `fan 1100 11 20` | 303.9 MHz / 20 | Fan stopped. Off works on the Bedroom fan. |
+| Bedroom off | `fan 1100 10 20` | 303.9 MHz / 20 | Fan started on high. |
+| Bedroom high | `fan 1100 01 20` | 303.9 MHz / 20 | Slowed to medium. |
+| Bedroom medium | `fan 1100 00 20` | 303.9 MHz / 20 | Slowed to low. Bedroom fully mapped, same codes as Living Room. |
+| Greenhouse off, board as close to the fan as possible | `fan 1001 10 30` (predicted high) | 303.9 MHz / 30 | Fan started on high. DIP 1001 is correct and the checksum formula holds for a third address. Earlier failures were range. |
+| Greenhouse high | `fan 1001 01 30` (predicted) | 303.9 MHz / 30 | Slowed to medium. |
+| Greenhouse medium | `fan 1001 00 30` (predicted) | 303.9 MHz / 30 | Slowed to low. |
+| Greenhouse low | `fan 1001 11 30` (predicted) | 303.9 MHz / 30 | Fan turned off. Greenhouse fully mapped. |
+
+Greenhouse: resolved as a range problem. From close range the predicted frame works, so DIP 1001 and the checksum formula are confirmed. Range from one central board to the Greenhouse is the open question for the Matter design (antenna, PA setting, or a separate unit near that fan).
+
+Speed codes, confirmed on the Living Room fan: `11` off, `10` high, `01` medium, `00` low. Each remote press counts the code down (11 -> 10 -> 01 -> 00 -> 11). The firmware, README and test-mode labels still say "11 = low" and need renaming (labels only, no frame changes).
+
+CC1101 dropout: reads stayed 0xFF through a reseat, an RTS reset and a USB power cycle. After disconnecting GDO0 (pin 10) and GDO2 (pin 11) and power-cycling, `info` read `0x00/0x14`, IDLE again. Leading suspect (unproven): `IOCFG0 = 0x0D` lets the CC1101 drive GDO0 while the RMT holds the same pin low (handoff section 6 caveat). Fix GDO0 before reconnecting it.
+
+Follow-up: flashed `IOCFG0 = 0x2E` (CC1101 never drives GDO0; `regs` confirms 02:2e, selftest 8/8). Reconnecting only the GDO0 wire made `info` read 0xFF again before any send, so the drive-conflict theory doesn't explain it. New suspect: the bare GDO0 socket bridging to a neighboring pin on the 2.0 mm header.
+
+Confirmed electrical: unplugging the GDO0 wire with the board still powered (no reset) brought `info` straight back to `0x00/0x14`, IDLE. The fault is at the GDO0 socket, not module damage or firmware. Insulate or solder GDO0 before reconnecting. TX with `IOCFG0 = 0x2E` is not yet verified.
 
 ## Wiring (DevKitM-1 silkscreen labels)
 

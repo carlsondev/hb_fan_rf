@@ -194,7 +194,9 @@ esp_err_t cc1101_init(const cc1101_config_t *cfg)
     // Async serial OOK, modeled on the Flipper Zero "OOK 650 async" preset.
     static const uint8_t regs[][2] = {
         {REG_IOCFG2, 0x0D},   // GDO2: async serial data out (for receiving later)
-        {REG_IOCFG0, 0x0D},   // GDO0: async serial data (TX input)
+        {REG_IOCFG0, 0x2E},   // GDO0: high impedance, so only the RMT drives it (TX data input).
+                              // 0x0D let the CC1101 drive GDO0 against the RMT. Kept as the safer
+                              // setting; the 2026-11-21 SPI dropout was a shorted GDO0 socket.
         {REG_FIFOTHR, 0x47},
         {REG_PKTCTRL0, 0x32}, // async serial mode, infinite length, no CRC
         {REG_FSCTRL1, 0x06},

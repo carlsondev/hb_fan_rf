@@ -33,14 +33,13 @@ idf.py build flash monitor
 1. `info`: expect `PARTNUM=0x00 VERSION=0x14` (some clones report 0x04). 0x00 or 0xFF means a wiring problem.
 2. `selftest`: all 8 lines should say PASS.
 3. Replay a captured frame from right under the Living Room fan, with the fan off:
-   `raw 0111100011111101111101` (Living Room, low)
-4. Find out which of the two "medium" codes is off:
-   `fan 0001 00`, then `fan 0001 01`
-5. Try the predicted Greenhouse frames (this checks the checksum formula):
-   `fan 1001 11` (low), `fan 1001 10` (high)
+   `raw 0111100011111101011100` (Living Room, high)
+4. Step through the speeds: `fan 0001 01` (medium), `fan 0001 00` (low), `fan 0001 11` (off).
+5. Try the predicted Greenhouse frames (this checks the checksum formula), fan off first:
+   `fan 1001 10` (high), then `fan 1001 11` (off)
 6. If nothing responds, try `freq 303.875` or `freq 304.25`, then repeat steps 3 to 5.
 
-Speed codes: `11` low, `10` high, `00`/`01` medium and off.
+Speed codes (confirmed on the Living Room fan): `11` off, `10` high, `01` medium, `00` low. Each remote press counts down: off, high, medium, low, off.
 
 ## Button test mode (no laptop needed)
 
@@ -54,12 +53,12 @@ Power the board from any USB supply on the UART port, then use the onboard BOOT 
 
 | Step | Frame | Notes |
 |---|---|---|
-| 1 | Living low | captured |
-| 2 | Living code `00` | off or medium? |
-| 3 | Living code `01` | off or medium? |
+| 1 | Living off | captured |
+| 2 | Living low (`00`) | built |
+| 3 | Living medium (`01`) | built |
 | 4 | Living high | captured |
-| 5 | Greenhouse low | predicted (checksum test) |
+| 5 | Greenhouse off | predicted (checksum test) |
 | 6 | Greenhouse high | predicted (checksum test) |
-| 7 | Bedroom low | captured |
+| 7 | Bedroom off | captured |
 
 Each step sends 10 repeats at the current carrier (303.9 MHz by default). The console `step [n]` lists the steps or jumps to one, and every send is logged on the serial port.

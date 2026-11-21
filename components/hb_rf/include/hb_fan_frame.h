@@ -7,8 +7,9 @@
 //         0  111  ADDR  111111  0   SPEED  1   CHECKSUM
 //
 // ADDR is the DIP code sent switch 4 first (card "0001" goes out as 1000).
-// SPEED (2 bits): 11 = low, 10 = high; 00 and 01 are medium and off (which is which is still unconfirmed).
-// CHECKSUM fits all 8 captures but was fit from only two addresses; verify on a third fan.
+// SPEED (2 bits): 11 = off, 10 = high, 01 = medium, 00 = low (confirmed on all three fans).
+// Each remote press counts the code down: off -> high -> medium -> low -> off.
+// CHECKSUM fit from two addresses; its predicted frames for a third (Greenhouse 1001) work on the real fan.
 #pragma once
 
 #include <stdbool.h>
@@ -26,10 +27,10 @@ extern "C" {
 #define HB_T_GAP_US 9100  // low time after the last bit, replaces that bit's own low
 
 typedef enum {
-    HB_SPEED_CODE_00 = 0x0,  // medium or off, to be confirmed
-    HB_SPEED_CODE_01 = 0x1,  // medium or off, to be confirmed
+    HB_SPEED_LOW = 0x0,
+    HB_SPEED_MED = 0x1,
     HB_SPEED_HIGH = 0x2,
-    HB_SPEED_LOW = 0x3,
+    HB_SPEED_OFF = 0x3,
 } hb_speed_code_t;
 
 // Builds the 22 frame bits as '0'/'1' chars plus a NUL terminator.
