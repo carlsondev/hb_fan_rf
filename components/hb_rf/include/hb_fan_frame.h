@@ -1,0 +1,51 @@
+// Harbor Breeze / Rhine 7098T fan remote frame format (pure C, no ESP-IDF deps).
+//
+// Decoded from Flipper captures of the Living Room (DIP 0001) and Bedroom (DIP 1100) remotes.
+// 22 bits, sent MSB first. '1' = long high + short low, '0' = short high + long low.
+//
+//   bit:  0  1-3  4-7   8-13    14  15-16  17  18-21
+//         0  111  ADDR  111111  0   SPEED  1   CHECKSUM
+//
+// ADDR is the DIP code sent switch 4 first (card "0001" goes out as 1000).
+// SPEED (2 bits): 11 = low, 10 = high; 00 and 01 are medium and off (which is which is still unconfirmed).
+// CHECKSUM fits all 8 captures but was fit from only two addresses; verify on a third fan.
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define HB_FRAME_BITS 22
+
+// Pulse timings in microseconds (medians from the captures).
+#define HB_T_SHORT_US 365
+#define HB_T_LONG_US 735
+#define HB_T_GAP_US 9100  // low time after the last bit, replaces that bit's own low
+
+typedef enum {
+    HB_SPEED_CODE_00 = 0x0,  // medium or off, to be confirmed
+    HB_SPEED_CODE_01 = 0x1,  // medium or off, to be confirmed
+    HB_SPEED_HIGH = 0x2,
+    HB_SPEED_LOW = 0x3,
+} hb_speed_code_t;
+
+// Builds the 22 frame bits as '0'/'1' chars plus a NUL terminator.
+// dip_card: the DIP setting as written on the card, switch 1 first, e.g. "0001".
+// Returns false on bad input.
+bool hb_frame_build(const char *dip_card, hb_speed_code_t speed, char out[HB_FRAME_BITS + 1]);
+
+// Computes the 4-bit checksum over bits 0..17 of a '0'/'1' string.
+uint8_t hb_frame_checksum(const char *bits18);
+
+// True if s is exactly 22 chars of '0'/'1'.
+bool hb_frame_is_valid_bits(const char *s);
+
+// True if the frame's trailing 4 bits match the computed checksum.
+bool hb_frame_checksum_ok(const char *bits22);
+
+#ifdef __cplusplus
+}
+#endif
