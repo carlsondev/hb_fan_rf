@@ -1,8 +1,9 @@
 // hb_fan_matter: one Harbor Breeze fan as a Matter Fan device over Thread.
 //
-// Step 2 of the Matter plan (see STATUS.md): Fan endpoint with the MultiSpeed feature only
-// (SpeedMax 3, FanModeSequence Off/Low/Med/High), DIP code stored in NVS, and every Fan Control
-// write logged. No RF yet.
+// Fan endpoint with the MultiSpeed feature only (SpeedMax 3, FanModeSequence Off/Low/Med/High).
+// fan_control.cpp maps Matter writes to a speed (resuming the last speed on "turn on"),
+// fan_rf.c debounces and transmits it through the CC1101 (with a high kick-start from off),
+// and the DIP code and resume speed live in NVS (hbfan_config.cpp). See STATUS.md.
 //
 // Console: `matter esp hbfan [dip <dddd>]`, `matter device factoryreset`, `matter onboardingcodes ble`.
 // Holding BOOT for 5 s and releasing also factory-resets.
@@ -27,6 +28,7 @@
 #include <app/server/CommissioningWindowManager.h>
 #include <app/server/Server.h>
 
+#include "fan_control.h"
 #include "hbfan_config.h"
 
 static const char *TAG = "hb_fan";
@@ -74,6 +76,9 @@ static void app_event_cb(const ChipDeviceEvent *event, intptr_t /*arg*/)
     case chip::DeviceLayer::DeviceEventType::kFabricCommitted:
         ESP_LOGI(TAG, "Fabric committed");
         break;
+    case chip::DeviceLayer::DeviceEventType::kServerReady:
+        fan_control_server_ready(s_fan_endpoint_id);
+        break;
     default:
         break;
     }
@@ -104,6 +109,9 @@ static esp_err_t app_attribute_update_cb(attribute::callback_type_t type, uint16
                                          uint32_t attribute_id, esp_matter_attr_val_t *val, void * /*priv_data*/)
 {
     if (endpoint_id == s_fan_endpoint_id && cluster_id == FanControl::Id) {
+        if (type == PRE_UPDATE) {
+            fan_control_on_pre_update(attribute_id, val);
+        }
         // u8 covers every Fan Control attribute we expose; 255 means null for the nullable ones.
         ESP_LOGI(TAG, "%s %s (0x%04" PRIx32 ") = %u (val type %d)", type == PRE_UPDATE ? "PRE " : "POST",
                  fan_attr_name(attribute_id), attribute_id, val->val.u8, (int)val->type);

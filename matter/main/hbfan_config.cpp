@@ -10,6 +10,7 @@
 static const char *TAG = "hbfan_config";
 static const char *NVS_NAMESPACE = "hbfan";
 static const char *KEY_DIP = "dip";
+static const char *KEY_LAST_ON = "last_on";
 
 static bool dip_is_valid(const char *dip)
 {
@@ -58,6 +59,33 @@ esp_err_t hbfan_config_set_dip(const char *dip)
     return err;
 }
 
+esp_err_t hbfan_config_get_last_on(uint8_t *speed)
+{
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READONLY, &h);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = nvs_get_u8(h, KEY_LAST_ON, speed);
+    nvs_close(h);
+    return err;
+}
+
+esp_err_t hbfan_config_set_last_on(uint8_t speed)
+{
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = nvs_set_u8(h, KEY_LAST_ON, speed);
+    if (err == ESP_OK) {
+        err = nvs_commit(h);
+    }
+    nvs_close(h);
+    return err;
+}
+
 // Commands added with add_commands() live under `matter esp`:
 // `matter esp hbfan`            show settings
 // `matter esp hbfan dip <dddd>` set the DIP code, e.g. `matter esp hbfan dip 0001`
@@ -67,6 +95,12 @@ static esp_err_t hbfan_console_handler(int argc, char **argv)
         char dip[HBFAN_DIP_LEN + 1] = {};
         esp_err_t err = hbfan_config_get_dip(dip);
         printf("dip: %s\n", err == ESP_OK ? dip : "(not set)");
+        uint8_t last_on = 0;
+        if (hbfan_config_get_last_on(&last_on) == ESP_OK) {
+            printf("last speed: %u (1 low, 2 medium, 3 high)\n", last_on);
+        } else {
+            printf("last speed: (none saved, turn-on uses high)\n");
+        }
         return ESP_OK;
     }
     if (argc == 2 && strcmp(argv[0], "dip") == 0) {

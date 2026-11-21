@@ -63,6 +63,7 @@ set(EXTRA_COMPONENT_DIRS
     "${MATTER_SDK_PATH}/config/esp32/components"
     "${ESP_MATTER_PATH}/components"
     "${ESP_MATTER_PATH}/device_hal/device"
+    "${CMAKE_CURRENT_LIST_DIR}/../components"
     ${extra_components_dirs_append})
 
 project(hb_fan_matter)
