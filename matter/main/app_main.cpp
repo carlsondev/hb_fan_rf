@@ -2,7 +2,8 @@
 //
 // Fan endpoint with the MultiSpeed feature only (SpeedMax 3, FanModeSequence Off/Low/Med/High).
 // fan_control.cpp maps Matter writes to a speed (resuming the last speed on "turn on"),
-// fan_rf.c debounces and transmits it through the CC1101 (with a high kick-start from off),
+// fan_rf.c debounces and transmits it through the CC1101 (with a high kick-start from off) and,
+// between sends, listens on GDO2 for the fan's own remote so Home follows it (no re-send),
 // and the DIP code and resume speed live in NVS (hbfan_config.cpp). See STATUS.md.
 //
 // Console: `matter esp hbfan [dip <dddd>]`, `matter device factoryreset`, `matter onboardingcodes ble`.
@@ -53,6 +54,9 @@ static void app_event_cb(const ChipDeviceEvent *event, intptr_t /*arg*/)
         break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowOpened:
         ESP_LOGI(TAG, "Commissioning window opened");
+        // An unpaired board never gets kServerReady (it waits for DNS-SD, which needs a Thread
+        // network), so start the fan here too. fan_control_server_ready() runs only once.
+        fan_control_server_ready(s_fan_endpoint_id);
         break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowClosed:
         ESP_LOGI(TAG, "Commissioning window closed");

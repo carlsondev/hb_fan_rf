@@ -118,6 +118,44 @@ static void settle_work(intptr_t arg)
     }
 }
 
+// Runs on the Matter thread after a press of the fan's own remote: show its state in Home.
+// Nothing is transmitted (the remote is the authority; see STATUS.md).
+static void remote_work(intptr_t arg)
+{
+    hbfan_speed_t speed = (hbfan_speed_t)arg;
+    s_target = speed;
+    s_resume_pending = false;
+    if (speed != HBFAN_OFF) {
+        s_last_on = speed;
+    }
+    FanControlCluster *cluster = FanControl::FindClusterOnEndpoint(s_endpoint_id);
+    if (cluster != nullptr) {
+        uint8_t percent = hbfan_percent_for_speed(speed);
+        s_settling = true;  // not a request from a controller: don't send it back out
+        cluster->SetPercentSetting(chip::app::DataModel::MakeNullable(percent));
+        s_settling = false;
+        cluster->SetPercentCurrent(percent);
+        cluster->SetSpeedCurrent((uint8_t)speed);
+        MatterReportingAttributeChangeCallback(s_endpoint_id, FanControl::Id, FanControl::Attributes::PercentSetting::Id);
+        MatterReportingAttributeChangeCallback(s_endpoint_id, FanControl::Id, FanControl::Attributes::PercentCurrent::Id);
+        ESP_LOGI(TAG, "remote: Home now shows speed %d (%u%%)", speed, percent);
+    }
+    if (s_last_on != s_last_on_saved) {
+        if (hbfan_config_set_last_on((uint8_t)s_last_on) == ESP_OK) {
+            s_last_on_saved = s_last_on;
+        }
+    }
+}
+
+// Called from the RF task.
+static void on_rf_remote(hbfan_speed_t speed)
+{
+    CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(remote_work, (intptr_t)speed);
+    if (err != CHIP_NO_ERROR) {
+        ESP_LOGE(TAG, "failed to schedule remote update: %" CHIP_ERROR_FORMAT, err.Format());
+    }
+}
+
 // Called from the RF task.
 static void on_rf_settled(hbfan_speed_t target)
 {
@@ -171,5 +209,5 @@ void fan_control_server_ready(uint16_t endpoint_id)
     static HbFanDelegate delegate(endpoint_id);
     FanControl::SetDefaultDelegate(endpoint_id, &delegate);
 
-    fan_rf_start(s_target, on_rf_settled);
+    fan_rf_start(s_target, on_rf_settled, on_rf_remote);
 }
