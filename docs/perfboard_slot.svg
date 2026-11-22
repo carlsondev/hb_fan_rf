@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" font-family="Helvetica, Arial, sans-serif">
+<rect width="1200" height="1200" fill="#fff"/>
+<text x="40" y="50" font-size="30" font-weight="bold" fill="#222">Cutting a slot for the CC1101 pin row</text>
+<text x="40" y="82" font-size="18" fill="#555">Why: the module's pins are 2.0 mm apart, perfboard holes are 2.54 mm apart, so the pins cannot use the holes.</text>
+<text x="40" y="106" font-size="18" fill="#555">Instead, open one row of holes into a single slot and push the whole pin row through it.</text>
+<circle cx="58" cy="162" r="18" fill="#1f7a3a"/><text x="58" y="169" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">1</text>
+<text x="86" y="170" font-size="21" font-weight="bold" fill="#222">Mark the row</text>
+<text x="86" y="196" font-size="17" fill="#444">Under where the pin row will sit,</text>
+<text x="86" y="219" font-size="17" fill="#444">mark 7 holes in a line.</text>
+<rect x="60" y="240" width="378" height="126" fill="#3f8f4f" rx="6"/>
+<circle cx="81.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="81.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="81.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="81.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="81.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="81.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="123.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="123.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="123.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="123.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="123.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="123.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="165.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="165.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="165.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="165.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="165.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="165.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="207.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="207.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="207.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="207.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="207.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="207.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="249.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="249.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="249.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="249.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="249.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="249.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="291.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="291.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="291.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="291.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="291.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="291.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="333.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="333.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="333.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="333.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="333.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="333.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="375.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="375.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="375.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="375.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="375.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="375.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="417.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="417.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="417.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="417.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="417.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="417.0" cy="345.0" r="6" fill="#222"/>
+<rect x="108" y="288" width="282" height="30" fill="none" stroke="#e63946" stroke-width="4" stroke-dasharray="10 6" rx="8"/>
+<circle cx="638" cy="162" r="18" fill="#1f7a3a"/><text x="638" y="169" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">2</text>
+<text x="666" y="170" font-size="21" font-weight="bold" fill="#222">Open up each hole</text>
+<text x="666" y="196" font-size="17" fill="#444">Drill each marked hole a little bigger</text>
+<text x="666" y="219" font-size="17" fill="#444">(1.5 mm bit, by hand or a pin vise).</text>
+<rect x="640" y="240" width="378" height="126" fill="#3f8f4f" rx="6"/>
+<circle cx="661.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="661.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="661.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="661.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="661.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="661.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="703.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="703.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="703.0" cy="303.0" r="12" fill="#111"/>
+<circle cx="703.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="703.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="745.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="745.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="745.0" cy="303.0" r="12" fill="#111"/>
+<circle cx="745.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="745.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="787.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="787.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="787.0" cy="303.0" r="12" fill="#111"/>
+<circle cx="787.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="787.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="829.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="829.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="829.0" cy="303.0" r="12" fill="#111"/>
+<circle cx="829.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="829.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="871.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="871.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="871.0" cy="303.0" r="12" fill="#111"/>
+<circle cx="871.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="871.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="913.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="913.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="913.0" cy="303.0" r="12" fill="#111"/>
+<circle cx="913.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="913.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="955.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="955.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="955.0" cy="303.0" r="12" fill="#111"/>
+<circle cx="955.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="955.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="997.0" cy="261.0" r="10" fill="#c9a227"/><circle cx="997.0" cy="261.0" r="6" fill="#222"/>
+<circle cx="997.0" cy="303.0" r="10" fill="#c9a227"/><circle cx="997.0" cy="303.0" r="6" fill="#222"/>
+<circle cx="997.0" cy="345.0" r="10" fill="#c9a227"/><circle cx="997.0" cy="345.0" r="6" fill="#222"/>
+<circle cx="58" cy="512" r="18" fill="#1f7a3a"/><text x="58" y="519" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">3</text>
+<text x="86" y="520" font-size="21" font-weight="bold" fill="#222">Join them into one slot</text>
+<text x="86" y="546" font-size="17" fill="#444">Cut the thin bridges between holes with</text>
+<text x="86" y="569" font-size="17" fill="#444">a hobby knife from both sides, then</text>
+<text x="86" y="592" font-size="17" fill="#444">smooth with a small file.</text>
+<rect x="60" y="615" width="378" height="126" fill="#3f8f4f" rx="6"/>
+<circle cx="81.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="81.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="81.0" cy="678.0" r="10" fill="#c9a227"/><circle cx="81.0" cy="678.0" r="6" fill="#222"/>
+<circle cx="81.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="81.0" cy="720.0" r="6" fill="#222"/>
+<circle cx="123.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="123.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="123.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="123.0" cy="720.0" r="6" fill="#222"/>
+<circle cx="165.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="165.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="165.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="165.0" cy="720.0" r="6" fill="#222"/>
+<circle cx="207.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="207.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="207.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="207.0" cy="720.0" r="6" fill="#222"/>
+<circle cx="249.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="249.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="249.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="249.0" cy="720.0" r="6" fill="#222"/>
+<circle cx="291.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="291.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="291.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="291.0" cy="720.0" r="6" fill="#222"/>
+<circle cx="333.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="333.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="333.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="333.0" cy="720.0" r="6" fill="#222"/>
+<circle cx="375.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="375.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="375.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="375.0" cy="720.0" r="6" fill="#222"/>
+<circle cx="417.0" cy="636.0" r="10" fill="#c9a227"/><circle cx="417.0" cy="636.0" r="6" fill="#222"/>
+<circle cx="417.0" cy="678.0" r="10" fill="#c9a227"/><circle cx="417.0" cy="678.0" r="6" fill="#222"/>
+<circle cx="417.0" cy="720.0" r="10" fill="#c9a227"/><circle cx="417.0" cy="720.0" r="6" fill="#222"/>
+<rect x="111.0" y="667.0" width="276" height="22" rx="11" fill="#111"/>
+<text x="249.0" y="775" font-size="16" fill="#444" text-anchor="middle">slot about 2 mm wide, 16-17 mm long</text>
+<circle cx="638" cy="512" r="18" fill="#1f7a3a"/><text x="638" y="519" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">4</text>
+<text x="666" y="520" font-size="21" font-weight="bold" fill="#222">Pins drop through</text>
+<text x="666" y="546" font-size="17" fill="#444">The black pin strip rests on top of the</text>
+<text x="666" y="569" font-size="17" fill="#444">board around the slot. Solder wires to</text>
+<text x="666" y="592" font-size="17" fill="#444">the pin ends underneath.</text>
+<rect x="640" y="695" width="520" height="26" fill="#3f8f4f"/>
+<rect x="790" y="695" width="40" height="26" fill="#fff"/>
+<rect x="730" y="651" width="160" height="44" fill="#151515"/>
+<rect x="730" y="631" width="420" height="20" fill="#2a7a3a"/>
+<rect x="920" y="587" width="150" height="44" fill="#c0c4c8" stroke="#888"/>
+<text x="995" y="615" font-size="15" fill="#333" text-anchor="middle">crystal</text>
+<rect x="806" y="619" width="8" height="150" fill="#c9a227"/>
+<path d="M810 765 q 40 40 160 30" fill="none" stroke="#d62828" stroke-width="6"/>
+<text x="980" y="803" font-size="16" fill="#444">wire soldered underneath</text>
+<text x="650" y="643" font-size="15" fill="#444">module</text>
+<text x="650" y="745" font-size="15" fill="#444">perfboard</text>
+<text x="840" y="745" font-size="15" fill="#444">slot</text>
+<rect x="40" y="930" width="1120" height="240" rx="12" fill="#f3f5f2" stroke="#ccd3cc"/>
+<text x="64" y="970" font-size="21" font-weight="bold" fill="#222">Tips</text>
+<text x="64" y="1005" font-size="18" fill="#333">Go slow: perfboard cracks if you force it. Clamp it or hold it flat on a scrap of wood.</text>
+<text x="64" y="1035" font-size="18" fill="#333">Green perfboard is fiberglass: the dust itches. Cut outdoors or over a wet paper towel, and wash your hands.</text>
+<text x="64" y="1065" font-size="18" fill="#333">Test-fit often: stop when all 8 pins drop in without bending. The strip must rest on the board, so</text>
+<text x="64" y="1095" font-size="18" fill="#333">    keep the slot narrower than the black strip (about 2.4 mm).</text>
+<text x="64" y="1125" font-size="18" fill="#333">No drill? A sharp hobby knife alone works: score both faces along the row, a little at a time.</text>
+</svg>

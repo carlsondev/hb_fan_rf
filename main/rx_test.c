@@ -224,8 +224,74 @@ static int cmd_gdo2(int argc, char **argv)
     return ok ? 0 : 1;
 }
 
+// `probe`: wiring check that needs no working SPI. Uses what a powered CC1101 does by itself
+// after power-up (IOCFG0 default 0x3F: GDO0 = 26 MHz / 192 clock; IOCFG2 default 0x29:
+// GDO2 = CHIP_RDYn, low when ready) and how SO behaves with CSN high (high impedance) and low
+// (driven low once ready). Takes over GPIO 0/1/10/11 from the drivers; reboot afterwards.
+// Only meaningful right after a power-up/reset if SPI never worked (a successful init changes
+// IOCFG0/IOCFG2).
+static int count_edges(int pin, int ms)
+{
+    int edges = 0, last = gpio_get_level(pin);
+    int64_t end = esp_timer_get_time() + ms * 1000;
+    while (esp_timer_get_time() < end) {
+        int l = gpio_get_level(pin);
+        edges += l != last;
+        last = l;
+    }
+    return edges;
+}
+
+static int cmd_probe(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    const int GDO0 = 10, SO = 0, CSN = 1;
+    if (s_isr_ready) {
+        gpio_isr_handler_remove(PIN_GDO2);
+        s_isr_ready = false;
+    }
+    gpio_reset_pin(GDO0);
+    gpio_set_direction(GDO0, GPIO_MODE_INPUT);
+    gpio_reset_pin(PIN_GDO2);
+    gpio_set_direction(PIN_GDO2, GPIO_MODE_INPUT);
+    gpio_reset_pin(SO);
+    gpio_set_direction(SO, GPIO_MODE_INPUT);
+    gpio_set_pull_mode(SO, GPIO_PULLUP_ONLY);
+    gpio_reset_pin(CSN);
+    gpio_set_direction(CSN, GPIO_MODE_OUTPUT);
+
+    int e = count_edges(GDO0, 20);
+    printf("GDO0 (GPIO 10): %d edges in 20 ms  -> %s\n", e,
+           e > 1000 ? "clock present: chip alive, GDO0 wire OK" : e > 0 ? "some activity (unexpected)" : "no clock");
+    int g2 = gpio_get_level(PIN_GDO2);
+    printf("GDO2 (GPIO 11): %d  -> %s\n", g2, g2 == 0 ? "low = chip ready, GDO2 wire OK" : "high (not ready or not connected)");
+
+    gpio_set_level(CSN, 1);
+    vTaskDelay(pdMS_TO_TICKS(2));
+    int so_hi = gpio_get_level(SO);
+    gpio_set_level(CSN, 0);
+    vTaskDelay(pdMS_TO_TICKS(2));
+    int so_lo = gpio_get_level(SO);
+    gpio_set_level(CSN, 1);
+    printf("SO (GPIO 0) with CSN (GPIO 1) high: %d (expect 1), low: %d (expect 0)  -> %s\n", so_hi, so_lo,
+           (so_hi == 1 && so_lo == 0) ? "CSN and SO wires OK" :
+           (so_hi == 1 && so_lo == 1) ? "SO never pulled low: CSN or SO wire not connected" :
+           (so_hi == 0 && so_lo == 0) ? "SO stuck low: SO shorted to GND or on another pin" : "odd result");
+    printf("If GDO0, GDO2, CSN and SO all pass but SPI reads 0x00, check SCK (GPIO 4) and SI (GPIO 5).\n"
+           "Reboot (press RESET) before using other commands.\n");
+    return 0;
+}
+
 void rx_test_register_cmd(void)
 {
+    const esp_console_cmd_t probe_cmd = {
+        .command = "probe",
+        .help = "wiring check without SPI (run right after a reset)",
+        .func = cmd_probe,
+    };
+    ESP_ERROR_CHECK(esp_console_cmd_register(&probe_cmd));
+
     const esp_console_cmd_t gdo2_cmd = {
         .command = "gdo2",
         .help = "check the GDO2 -> GPIO 11 wire",

@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1100" viewBox="0 0 1100 1100" font-family="Helvetica, Arial, sans-serif">
+<defs><pattern id="holes" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="3" fill="#8a6d2f"/><circle cx="10" cy="10" r="1.6" fill="#f4ead2"/></pattern></defs>
+<rect width="1100" height="1100" fill="#ffffff"/>
+<text x="40" y="44" font-size="26" font-weight="bold" fill="#222">CC1101 to ESP32-H2 on perfboard (top view)</text>
+<text x="40" y="72" font-size="16" fill="#555">Pin positions on the sockets are illustrative. Find each pin by its printed label.</text>
+<rect x="30" y="100" width="1040" height="760" rx="10" fill="#d9c48f" stroke="#8a6d2f" stroke-width="2"/>
+<rect x="30" y="100" width="1040" height="760" rx="10" fill="url(#holes)" opacity="0.55"/>
+<text x="48" y="128" font-size="17" font-weight="bold" fill="#5a4518">Perfboard</text>
+<rect x="450" y="290" width="600" height="390" rx="8" fill="#1f2a44" fill-opacity="0.12" stroke="#1f2a44" stroke-width="2" stroke-dasharray="10 6"/>
+<text x="750" y="470" font-size="19" font-weight="bold" fill="#1f2a44" text-anchor="middle">ESP32-H2 DevKitM-1</text>
+<text x="750" y="494" font-size="15" fill="#1f2a44" text-anchor="middle">plugs into both socket strips</text>
+<text x="750" y="516" font-size="15" fill="#1f2a44" text-anchor="middle">(never soldered)</text>
+<rect x="1036" y="450" width="26" height="44" rx="4" fill="#999" stroke="#555"/>
+<text x="1030" y="540" font-size="13" fill="#1f2a44" text-anchor="end">USB-C (UART)</text>
+<rect x="470" y="316" width="560" height="28" rx="3" fill="#1d1d1d"/>
+<rect x="478" y="325" width="10" height="10" fill="#555"/>
+<rect x="498" y="325" width="10" height="10" fill="#555"/>
+<rect x="518" y="325" width="10" height="10" fill="#555"/>
+<rect x="538" y="325" width="10" height="10" fill="#555"/>
+<rect x="558" y="325" width="10" height="10" fill="#555"/>
+<rect x="578" y="325" width="10" height="10" fill="#555"/>
+<rect x="598" y="325" width="10" height="10" fill="#555"/>
+<rect x="618" y="325" width="10" height="10" fill="#555"/>
+<rect x="638" y="325" width="10" height="10" fill="#555"/>
+<rect x="658" y="325" width="10" height="10" fill="#555"/>
+<rect x="678" y="325" width="10" height="10" fill="#555"/>
+<rect x="698" y="325" width="10" height="10" fill="#555"/>
+<rect x="718" y="325" width="10" height="10" fill="#555"/>
+<rect x="738" y="325" width="10" height="10" fill="#555"/>
+<rect x="758" y="325" width="10" height="10" fill="#555"/>
+<rect x="778" y="325" width="10" height="10" fill="#555"/>
+<rect x="798" y="325" width="10" height="10" fill="#555"/>
+<rect x="818" y="325" width="10" height="10" fill="#555"/>
+<rect x="838" y="325" width="10" height="10" fill="#555"/>
+<rect x="858" y="325" width="10" height="10" fill="#555"/>
+<rect x="878" y="325" width="10" height="10" fill="#555"/>
+<rect x="898" y="325" width="10" height="10" fill="#555"/>
+<rect x="918" y="325" width="10" height="10" fill="#555"/>
+<rect x="938" y="325" width="10" height="10" fill="#555"/>
+<rect x="958" y="325" width="10" height="10" fill="#555"/>
+<rect x="978" y="325" width="10" height="10" fill="#555"/>
+<rect x="998" y="325" width="10" height="10" fill="#555"/>
+<rect x="1018" y="325" width="10" height="10" fill="#555"/>
+<rect x="470" y="626" width="560" height="28" rx="3" fill="#1d1d1d"/>
+<rect x="478" y="635" width="10" height="10" fill="#555"/>
+<rect x="498" y="635" width="10" height="10" fill="#555"/>
+<rect x="518" y="635" width="10" height="10" fill="#555"/>
+<rect x="538" y="635" width="10" height="10" fill="#555"/>
+<rect x="558" y="635" width="10" height="10" fill="#555"/>
+<rect x="578" y="635" width="10" height="10" fill="#555"/>
+<rect x="598" y="635" width="10" height="10" fill="#555"/>
+<rect x="618" y="635" width="10" height="10" fill="#555"/>
+<rect x="638" y="635" width="10" height="10" fill="#555"/>
+<rect x="658" y="635" width="10" height="10" fill="#555"/>
+<rect x="678" y="635" width="10" height="10" fill="#555"/>
+<rect x="698" y="635" width="10" height="10" fill="#555"/>
+<rect x="718" y="635" width="10" height="10" fill="#555"/>
+<rect x="738" y="635" width="10" height="10" fill="#555"/>
+<rect x="758" y="635" width="10" height="10" fill="#555"/>
+<rect x="778" y="635" width="10" height="10" fill="#555"/>
+<rect x="798" y="635" width="10" height="10" fill="#555"/>
+<rect x="818" y="635" width="10" height="10" fill="#555"/>
+<rect x="838" y="635" width="10" height="10" fill="#555"/>
+<rect x="858" y="635" width="10" height="10" fill="#555"/>
+<rect x="878" y="635" width="10" height="10" fill="#555"/>
+<rect x="898" y="635" width="10" height="10" fill="#555"/>
+<rect x="918" y="635" width="10" height="10" fill="#555"/>
+<rect x="938" y="635" width="10" height="10" fill="#555"/>
+<rect x="958" y="635" width="10" height="10" fill="#555"/>
+<rect x="978" y="635" width="10" height="10" fill="#555"/>
+<rect x="998" y="635" width="10" height="10" fill="#555"/>
+<rect x="1018" y="635" width="10" height="10" fill="#555"/>
+<text x="470" y="210" font-size="15" font-weight="bold" fill="#222">Socket strip A: the DevKit row with 3V3, G, 0, 1, 4, 5</text>
+<text x="470" y="760" font-size="15" font-weight="bold" fill="#222">Socket strip B: the DevKit row with 10, 11</text>
+<rect x="70" y="330" width="210" height="300" rx="6" fill="#1f7a3a" stroke="#0e4d22" stroke-width="2"/>
+<text x="88" y="362" font-size="19" font-weight="bold" fill="#fff">CC1101 module</text>
+<text x="88" y="384" font-size="14" fill="#d6f0dc">wires soldered to its pins</text>
+<ellipse cx="130" cy="318" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="305" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="292" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="279" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="266" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="253" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="240" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="227" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="214" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="201" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="188" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<ellipse cx="130" cy="175" rx="13" ry="5" fill="none" stroke="#c8892c" stroke-width="3"/>
+<text x="160" y="190" font-size="14" fill="#5a4518">antenna at the board edge,</text>
+<text x="160" y="208" font-size="14" fill="#5a4518">pointing away from the ESP32</text>
+<path d="M280 415 L316 415 L316 238 L520 238 L520 330" fill="none" stroke="#d62828" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M280 442 L332 442 L332 247 L600 247 L600 330" fill="none" stroke="#222222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M280 469 L348 469 L348 256 L680 256 L680 330" fill="none" stroke="#7b2cbf" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M280 496 L364 496 L364 265 L760 265 L760 330" fill="none" stroke="#f77f00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M280 523 L380 523 L380 274 L840 274 L840 330" fill="none" stroke="#2a9d8f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M280 550 L396 550 L396 690 L560 690 L560 640" fill="none" stroke="#0077b6" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M280 577 L412 577 L412 702 L660 702 L660 640" fill="none" stroke="#e76f51" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M280 604 L428 604 L428 301 L920 301 L920 330" fill="none" stroke="#4f8a3a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="280" cy="415" r="5" fill="#e0c060" stroke="#5a4518"/>
+<text x="268" y="420" font-size="14" fill="#fff" text-anchor="end">VCC 3.3V</text>
+<circle cx="520" cy="330" r="8" fill="#d62828" stroke="#fff" stroke-width="2"/>
+<rect x="490" y="359" width="60" height="24" rx="4" fill="#fff" stroke="#d62828" stroke-width="2"/>
+<text x="520" y="376" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">3V3</text>
+<circle cx="280" cy="442" r="5" fill="#e0c060" stroke="#5a4518"/>
+<text x="268" y="447" font-size="14" fill="#fff" text-anchor="end">GND</text>
+<circle cx="600" cy="330" r="8" fill="#222222" stroke="#fff" stroke-width="2"/>
+<rect x="570" y="359" width="60" height="24" rx="4" fill="#fff" stroke="#222222" stroke-width="2"/>
+<text x="600" y="376" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">G</text>
+<circle cx="280" cy="469" r="5" fill="#e0c060" stroke="#5a4518"/>
+<text x="268" y="474" font-size="14" fill="#fff" text-anchor="end">SI (MOSI)</text>
+<circle cx="680" cy="330" r="8" fill="#7b2cbf" stroke="#fff" stroke-width="2"/>
+<rect x="650" y="359" width="60" height="24" rx="4" fill="#fff" stroke="#7b2cbf" stroke-width="2"/>
+<text x="680" y="376" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">5</text>
+<circle cx="280" cy="496" r="5" fill="#e0c060" stroke="#5a4518"/>
+<text x="268" y="501" font-size="14" fill="#fff" text-anchor="end">SCK</text>
+<circle cx="760" cy="330" r="8" fill="#f77f00" stroke="#fff" stroke-width="2"/>
+<rect x="730" y="359" width="60" height="24" rx="4" fill="#fff" stroke="#f77f00" stroke-width="2"/>
+<text x="760" y="376" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">4</text>
+<circle cx="280" cy="523" r="5" fill="#e0c060" stroke="#5a4518"/>
+<text x="268" y="528" font-size="14" fill="#fff" text-anchor="end">SO (MISO)</text>
+<circle cx="840" cy="330" r="8" fill="#2a9d8f" stroke="#fff" stroke-width="2"/>
+<rect x="810" y="359" width="60" height="24" rx="4" fill="#fff" stroke="#2a9d8f" stroke-width="2"/>
+<text x="840" y="376" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">0</text>
+<circle cx="280" cy="550" r="5" fill="#e0c060" stroke="#5a4518"/>
+<text x="268" y="555" font-size="14" fill="#fff" text-anchor="end">GDO2</text>
+<circle cx="560" cy="640" r="8" fill="#0077b6" stroke="#fff" stroke-width="2"/>
+<rect x="530" y="593" width="60" height="24" rx="4" fill="#fff" stroke="#0077b6" stroke-width="2"/>
+<text x="560" y="610" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">11</text>
+<circle cx="280" cy="577" r="5" fill="#e0c060" stroke="#5a4518"/>
+<text x="268" y="582" font-size="14" fill="#fff" text-anchor="end">GDO0</text>
+<circle cx="660" cy="640" r="8" fill="#e76f51" stroke="#fff" stroke-width="2"/>
+<rect x="630" y="593" width="60" height="24" rx="4" fill="#fff" stroke="#e76f51" stroke-width="2"/>
+<text x="660" y="610" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">10</text>
+<circle cx="280" cy="604" r="5" fill="#e0c060" stroke="#5a4518"/>
+<text x="268" y="609" font-size="14" fill="#fff" text-anchor="end">CSN</text>
+<circle cx="920" cy="330" r="8" fill="#4f8a3a" stroke="#fff" stroke-width="2"/>
+<rect x="890" y="359" width="60" height="24" rx="4" fill="#fff" stroke="#4f8a3a" stroke-width="2"/>
+<text x="920" y="376" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">1</text>
+<text x="40" y="905" font-size="17" font-weight="bold" fill="#222">Wires</text>
+<rect x="40" y="927" width="34" height="10" fill="#d62828"/>
+<text x="86" y="937" font-size="17" fill="#222">VCC 3.3V  to  DevKit 3V3  (strip A)</text>
+<rect x="560" y="927" width="34" height="10" fill="#222222"/>
+<text x="606" y="937" font-size="17" fill="#222">GND  to  DevKit G  (strip A)</text>
+<rect x="40" y="961" width="34" height="10" fill="#7b2cbf"/>
+<text x="86" y="971" font-size="17" fill="#222">SI (MOSI)  to  DevKit 5  (strip A)</text>
+<rect x="560" y="961" width="34" height="10" fill="#f77f00"/>
+<text x="606" y="971" font-size="17" fill="#222">SCK  to  DevKit 4  (strip A)</text>
+<rect x="40" y="995" width="34" height="10" fill="#2a9d8f"/>
+<text x="86" y="1005" font-size="17" fill="#222">SO (MISO)  to  DevKit 0  (strip A)</text>
+<rect x="560" y="995" width="34" height="10" fill="#0077b6"/>
+<text x="606" y="1005" font-size="17" fill="#222">GDO2  to  DevKit 11  (strip B)</text>
+<rect x="40" y="1029" width="34" height="10" fill="#e76f51"/>
+<text x="86" y="1039" font-size="17" fill="#222">GDO0  to  DevKit 10  (strip B)</text>
+<rect x="560" y="1029" width="34" height="10" fill="#4f8a3a"/>
+<text x="606" y="1039" font-size="17" fill="#222">CSN  to  DevKit 1  (strip A)</text>
+</svg>

@@ -127,6 +127,14 @@ The CC1101 module's header is 2.0 mm pitch. It's connected with DuPont jumpers t
 
 Use the USB-C port labeled **UART** (console and flashing), not the one labeled USB.
 
+### Hardware notes (2026-11-21)
+
+- CC1101 module (Elecrow WRF11010R, no published drawing; measured): body 41.3 × 19.1 mm, coil side about 3.2 mm tall (crystal), spring about 22 mm. One row of 8 pins at 2.0 mm along the short end opposite the spring; black pin strip and long pins (about 7-9 mm) on the underside, short tips on the coil side. Printed pin order: **+3.3V, SI, SCK, SO, GDO2, GND, GDO0, CSN**. Wire by these labels.
+- ESP32-H2-DevKitM-1 (Espressif v1.2 dimension drawing): 25.40 × 48.26 mm, chip antenna sticks out 5.40 mm, header rows 22.86 mm apart (9 perfboard holes), 2.54 mm pitch, pin 1 (3V3 left, G right) 1.27 mm from the antenna end, both USB-C ports at the other end. Useful pins: J1 pin 1 3V3, 3 GPIO0, 4 GPIO1, 9 GPIO4, 10 GPIO5; J3 pin 1 G, 4 GPIO10, 5 GPIO11.
+- Second board (ESP32-H2 MAC ...f7:6e:5e) with a second CC1101 on Ben's old perfboard adapter: the module is alive (a full ~135 kHz clock on GDO0 seen with `probe`), but the adapter's header order does not match the module (GDO0 came out on header pin 5) and the contact through the adapter and breadboard is intermittent. Do not use that adapter.
+- `probe` (RF test app) checks wiring without SPI: GDO0 clock (CC1101 power-up default), GDO2 level, and SO following CSN. Run it right after a power-up. Expect about 5,000 edges per 20 ms on a solid GDO0 connection.
+- Build plan ("sandwich", smallest): perfboard the DevKit's footprint (11 × 20 holes), two full 15-pin female socket strips 9 holes apart, CC1101 coil side up between them under the DevKit with its pin row through a slot cut in the perfboard (about 2 × 16-17 mm), held with hot glue; 8 short wires on the underside from module pins to socket tails; Kapton on top of the module. Clearance: DevKit underside about 11 mm up when plugged in, module stack about 6.7 mm. Side clearance only about 0.6 mm per side; measure the sockets. Pictures: `docs/wiring_perfboard.png`, `docs/perfboard_slot.png`; interactive 3D model is a claude.ai artifact (not in the repo).
+
 ## Setting up a new Mac
 
 1. Prerequisites:
