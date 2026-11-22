@@ -137,7 +137,19 @@ static void button_init(void)
 
 extern "C" void app_main()
 {
-    nvs_flash_init();
+    esp_err_t nvs_err = nvs_flash_init();
+    if (nvs_err == ESP_ERR_NVS_NO_FREE_PAGES || nvs_err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        // The partition is full or from a newer NVS format and can't be used as is. Erasing loses
+        // pairing and the DIP code, but the alternative is a board that never starts Matter.
+        ESP_LOGE(TAG, "NVS unusable (%s); erasing it", esp_err_to_name(nvs_err));
+        nvs_err = nvs_flash_erase();
+        if (nvs_err == ESP_OK) {
+            nvs_err = nvs_flash_init();
+        }
+    }
+    if (nvs_err != ESP_OK) {
+        ESP_LOGE(TAG, "nvs_flash_init: %s", esp_err_to_name(nvs_err));
+    }
     button_init();
 
     char dip[HBFAN_DIP_LEN + 1] = {};

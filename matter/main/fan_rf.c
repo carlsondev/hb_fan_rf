@@ -9,8 +9,11 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/task.h>
+#include <hal/gpio_ll.h>
+#include <soc/gpio_struct.h>
 
 #include "cc1101.h"
+#include "hb_board_pins.h"
 #include "hb_fan_frame.h"
 #include "hb_fan_rx_decode.h"
 #include "hb_fan_tx.h"
@@ -18,14 +21,7 @@
 
 static const char *TAG = "fan_rf";
 
-// Same wiring as the RF test app (main/main.c, STATUS.md).
-#define PIN_SCK 4
-#define PIN_MOSI 5
-#define PIN_MISO 0
-#define PIN_CS 1
-#define PIN_GDO0 10
-#define PIN_GDO2 11
-#define CARRIER_HZ 303900000
+#define PIN_GDO2 HB_PIN_GDO2
 
 #define POLL_MS 10
 #define DEBOUNCE_MS 1000       // Home writes every ~250 ms while the slider moves
@@ -33,6 +29,10 @@ static const char *TAG = "fan_rf";
 #define REPEATS 20             // per command; enough for the Living Room and Bedroom fans in testing
 #define REMOTE_QUIET_MS 300    // a remote press is over once no frame has arrived for this long
 #define REMOTE_MIN_FRAMES 2    // identical frames needed before a press counts
+#define RETRY_MS 2000          // wait before retrying a failed send
+#define MAX_ATTEMPTS 3         // sends per step before giving up and reverting Home
+#define HEALTH_MS 10000        // how often the idle radio's configuration is checked
+#define RECAL_MS (5 * 60 * 1000)  // re-enter RX (auto-calibrates the synthesizer) this often when idle
 #define RING_LEN 1024
 
 // ---- receive: GDO2 edges -> pulse ring (ISR) -> decoder (task) ----
@@ -49,11 +49,13 @@ static volatile uint32_t s_overflow;
 static int64_t s_last_edge_us;
 static int s_last_level;
 
+// Registered on an IRAM GPIO ISR service, so it keeps running (and timestamping) while flash is
+// busy with NVS writes. Everything it touches is IRAM or DRAM: gpio_get_level() is not.
 static void IRAM_ATTR gdo2_isr(void *arg)
 {
     (void)arg;
     int64_t now = esp_timer_get_time();
-    int level = gpio_get_level(PIN_GDO2);
+    int level = gpio_ll_get_level(&GPIO, PIN_GDO2);
     if (level == s_last_level) {
         return;
     }
@@ -70,15 +72,19 @@ static void IRAM_ATTR gdo2_isr(void *arg)
     s_last_level = level;
 }
 
-// ---- task state (RF task only) ----
+// ---- task state (RF task only, except where noted) ----
 
 static QueueHandle_t s_queue;
 static fan_rf_settled_cb_t s_settled_cb;
-static fan_rf_remote_cb_t s_remote_cb;
+static fan_rf_report_cb_t s_report_cb;
 static hbfan_speed_t s_sent;
-static bool s_radio_ok;
+static hbfan_speed_t s_saved = (hbfan_speed_t)-1;  // last value written to NVS
+static bool s_spi_ok;    // cc1101_init() got as far as the SPI device (restore is possible)
+static bool s_radio_ok;  // radio configured and transmitter ready
+static bool s_tx_inited; // hb_fan_tx_init() done (it must run only once)
 static bool s_rx_ok;
 static hb_rx_decoder_t s_dec;
+static int64_t s_rx_since_us;
 
 static const char *speed_name(hbfan_speed_t s)
 {
@@ -106,20 +112,41 @@ static hbfan_speed_t speed_from_code(hb_speed_code_t c)
     }
 }
 
-static void rx_start(void)
+// Records what the fan is believed to be doing, and keeps it in NVS for the next boot.
+static void set_sent(hbfan_speed_t s)
 {
-    if (!s_rx_ok) {
-        return;
+    s_sent = s;
+    if (s != s_saved && hbfan_config_set_state((uint8_t)s) == ESP_OK) {
+        s_saved = s;
     }
-    hb_rx_decoder_reset(&s_dec);
-    s_tail = s_head;
-    s_last_edge_us = esp_timer_get_time();
-    s_last_level = gpio_get_level(PIN_GDO2);
-    if (cc1101_rx_begin() == ESP_OK) {
-        gpio_intr_enable(PIN_GDO2);
-    } else {
-        ESP_LOGW(TAG, "could not enter RX; remote presses will be missed until the next send");
+}
+
+static bool gdo2_init(void)
+{
+    gpio_config_t io = {
+        .pin_bit_mask = 1ULL << PIN_GDO2,
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_ANYEDGE,
+    };
+    if (gpio_config(&io) != ESP_OK) {
+        return false;
     }
+    // ESP_INTR_FLAG_IRAM: see gdo2_isr(). If another component installed the service first
+    // without it, edges are only delayed (not lost) during flash writes.
+    esp_err_t err = gpio_install_isr_service(ESP_INTR_FLAG_IRAM);
+    if (err == ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(TAG, "GPIO ISR service already installed; GDO2 edges may be late during flash writes");
+    } else if (err != ESP_OK) {
+        ESP_LOGE(TAG, "gpio isr service: %s", esp_err_to_name(err));
+        return false;
+    }
+    if (gpio_isr_handler_add(PIN_GDO2, gdo2_isr, NULL) != ESP_OK) {
+        return false;
+    }
+    gpio_intr_disable(PIN_GDO2);
+    return true;
 }
 
 static void rx_stop(void)
@@ -129,24 +156,82 @@ static void rx_stop(void)
     }
 }
 
-static void transmit(hbfan_speed_t s)
+// Enters RX (SIDLE -> SRX, which also recalibrates the synthesizer) and starts decoding afresh.
+static void rx_start(void)
+{
+    if (!s_rx_ok || !s_radio_ok) {
+        return;
+    }
+    gpio_intr_disable(PIN_GDO2);
+    hb_rx_decoder_reset(&s_dec);
+    s_tail = s_head;
+    s_last_edge_us = esp_timer_get_time();
+    s_last_level = gpio_get_level(PIN_GDO2);
+    s_rx_since_us = s_last_edge_us;
+    if (cc1101_rx_begin() == ESP_OK) {
+        gpio_intr_enable(PIN_GDO2);
+    } else {
+        ESP_LOGW(TAG, "could not enter RX; will retry at the next radio check");
+    }
+}
+
+// Brings the radio back after a chip reset, or after it was missing at boot. Returns true if
+// the radio is usable afterwards.
+static bool radio_recover(void)
+{
+    if (!s_spi_ok) {
+        return false;  // the SPI bus itself failed at boot; nothing to retry
+    }
+    rx_stop();
+    esp_err_t err = cc1101_restore();
+    if (err == ESP_OK && !s_tx_inited) {
+        err = hb_fan_tx_init(HB_PIN_GDO0);
+        s_tx_inited = (err == ESP_OK);
+        if (s_tx_inited) {
+            s_rx_ok = gdo2_init();
+        }
+    }
+    bool was_ok = s_radio_ok;
+    s_radio_ok = (err == ESP_OK);
+    if (s_radio_ok != was_ok || !s_radio_ok) {
+        ESP_LOGW(TAG, "radio recovery: %s", esp_err_to_name(err));
+    }
+    rx_start();
+    return s_radio_ok;
+}
+
+typedef enum {
+    SEND_OK,
+    SEND_RETRY,    // radio error; worth another try
+    SEND_GIVE_UP,  // no DIP code or no radio; retrying will not help
+} send_result_t;
+
+static send_result_t transmit(hbfan_speed_t s)
 {
     char dip[HBFAN_DIP_LEN + 1] = {0};
     if (hbfan_config_get_dip(dip) != ESP_OK) {
         ESP_LOGE(TAG, "not sending %s: DIP code not set (matter esp hbfan dip <dddd>)", speed_name(s));
-        return;
+        return SEND_GIVE_UP;
     }
-    if (!s_radio_ok) {
+    if (!s_radio_ok && !radio_recover()) {
         ESP_LOGE(TAG, "not sending %s: CC1101 not available", speed_name(s));
-        return;
+        return s_spi_ok ? SEND_RETRY : SEND_GIVE_UP;
     }
     rx_stop();  // the radio can't listen while it transmits
     esp_err_t err = hb_fan_tx_send(dip, speed_code(s), REPEATS);
     ESP_LOGI(TAG, "sent %s to DIP %s x%d: %s", speed_name(s), dip, REPEATS, esp_err_to_name(err));
     if (err == ESP_OK) {
-        s_sent = s;
+        set_sent(s);
+        rx_start();
+        return SEND_OK;
     }
-    rx_start();
+    // A failed TX entry usually means the chip reset and lost its configuration.
+    if (!cc1101_config_ok()) {
+        radio_recover();
+    } else {
+        rx_start();
+    }
+    return SEND_RETRY;
 }
 
 // Remote press tracking: frames with the same bits arriving close together are one press.
@@ -197,15 +282,81 @@ static bool finish_burst(burst_t *b)
         } else {
             hbfan_speed_t s = speed_from_code(code);
             ESP_LOGI(TAG, "remote: fan %s (%d frames), updating Home without re-sending", speed_name(s), b->frames);
-            s_sent = s;  // the fan most likely followed its remote; no transmission
-            if (s_remote_cb) {
-                s_remote_cb(s);
+            set_sent(s);  // the fan most likely followed its remote; no transmission
+            if (s_report_cb) {
+                s_report_cb(s);
             }
             used = true;
         }
     }
     b->frames = 0;
     return used;
+}
+
+// One settled app request being carried out: optional kick-start, then the target, with retries.
+typedef struct {
+    bool active;
+    hbfan_speed_t target;
+    bool kicked;            // high has been sent as a kick-start; target follows at kick_until_us
+    int64_t kick_until_us;
+    int attempts;           // failed sends of the current step
+    int64_t next_us;        // earliest time for the next step or retry
+} send_op_t;
+
+static void op_begin(send_op_t *op, hbfan_speed_t target, int64_t now)
+{
+    if (op->active && op->kicked && (target == HBFAN_LOW || target == HBFAN_MED)) {
+        // A new low/medium request during a kick-start keeps the kick running for its full time
+        // and only changes what follows it.
+        ESP_LOGI(TAG, "kick-start in progress: now ending at %s", speed_name(target));
+        op->target = target;
+        op->attempts = 0;
+        return;
+    }
+    *op = (send_op_t){.active = true, .target = target, .next_us = now};
+}
+
+static void op_step(send_op_t *op, int64_t now)
+{
+    if (!op->active || now < op->next_us || (op->kicked && now < op->kick_until_us)) {
+        return;
+    }
+    send_result_t r;
+    bool done = false;
+    if (!op->kicked && op->target == s_sent) {
+        ESP_LOGI(TAG, "already %s, nothing to send", speed_name(op->target));
+        op->active = false;
+        return;
+    }
+    if (!op->kicked && hbfan_needs_kick(s_sent, op->target)) {
+        ESP_LOGI(TAG, "kick-start: high for %d ms before %s", KICK_MS, speed_name(op->target));
+        r = transmit(HBFAN_HIGH);
+        if (r == SEND_OK) {
+            op->kicked = true;
+            op->kick_until_us = esp_timer_get_time() + KICK_MS * 1000LL;
+            op->attempts = 0;
+            return;
+        }
+    } else {
+        r = transmit(op->target);
+        done = (r == SEND_OK);
+    }
+    if (done) {
+        op->active = false;
+        return;
+    }
+    op->attempts++;
+    if (r == SEND_GIVE_UP || op->attempts >= MAX_ATTEMPTS) {
+        ESP_LOGE(TAG, "giving up on %s after %d attempt(s); Home reverts to %s", speed_name(op->target),
+                 op->attempts, speed_name(s_sent));
+        op->active = false;
+        if (s_report_cb) {
+            s_report_cb(s_sent);  // show what the fan is actually doing
+        }
+        return;
+    }
+    ESP_LOGW(TAG, "send failed, retry %d/%d in %d ms", op->attempts + 1, MAX_ATTEMPTS, RETRY_MS);
+    op->next_us = esp_timer_get_time() + RETRY_MS * 1000LL;
 }
 
 static void rf_task(void *arg)
@@ -215,9 +366,9 @@ static void rf_task(void *arg)
     bool have_request = false;
     hbfan_speed_t request = HBFAN_OFF;
     int64_t request_us = 0;
-    bool kicking = false;
-    hbfan_speed_t kick_target = HBFAN_OFF;
-    int64_t kick_until_us = 0;
+    send_op_t op = {0};
+    int64_t next_health_us = esp_timer_get_time() + HEALTH_MS * 1000LL;
+    uint32_t overflow_seen = 0;
 
     rx_start();
     for (;;) {
@@ -226,17 +377,21 @@ static void rf_task(void *arg)
             request = t;
             have_request = true;
             request_us = esp_timer_get_time();
-            kicking = false;  // a newer request replaces a kick in progress
         }
 
         drain_rx(&burst);
         int64_t now = esp_timer_get_time();
 
+        if (s_overflow != overflow_seen) {
+            ESP_LOGW(TAG, "GDO2 pulse ring overflowed (%lu pulses dropped so far)", (unsigned long)s_overflow);
+            overflow_seen = s_overflow;
+        }
+
         if (burst.frames > 0 && now - burst.last_us > REMOTE_QUIET_MS * 1000LL) {
-            if (finish_burst(&burst) && (have_request || kicking)) {
+            if (finish_burst(&burst) && (have_request || op.active)) {
                 ESP_LOGI(TAG, "remote press overrides the pending app request");
                 have_request = false;
-                kicking = false;
+                op.active = false;
             }
         }
 
@@ -245,68 +400,56 @@ static void rf_task(void *arg)
             if (s_settled_cb) {
                 s_settled_cb(request);
             }
-            if (request == s_sent) {
-                ESP_LOGI(TAG, "already %s, nothing to send", speed_name(request));
-            } else if (hbfan_needs_kick(s_sent, request)) {
-                ESP_LOGI(TAG, "kick-start: high for %d ms before %s", KICK_MS, speed_name(request));
-                transmit(HBFAN_HIGH);
-                kicking = true;
-                kick_target = request;
-                kick_until_us = esp_timer_get_time() + KICK_MS * 1000LL;
-            } else {
-                transmit(request);
+            op_begin(&op, request, now);
+        }
+
+        // While a newer request is still settling, hold the current operation (including the
+        // end of a kick-start) so it can be retargeted instead of sending a stale speed.
+        if (!have_request) {
+            op_step(&op, esp_timer_get_time());
+        }
+
+        // Housekeeping only while nothing is in flight.
+        now = esp_timer_get_time();
+        bool idle = !have_request && !op.active && burst.frames == 0;
+        if (idle && now >= next_health_us) {
+            next_health_us = now + HEALTH_MS * 1000LL;
+            if (!s_radio_ok || !cc1101_config_ok()) {
+                radio_recover();
+            } else if (now - s_rx_since_us >= RECAL_MS * 1000LL) {
+                rx_start();  // recalibrate for temperature drift
             }
         }
-
-        if (kicking && esp_timer_get_time() >= kick_until_us) {
-            kicking = false;
-            transmit(kick_target);
-        }
     }
 }
 
-static bool gdo2_init(void)
-{
-    gpio_config_t io = {
-        .pin_bit_mask = 1ULL << PIN_GDO2,
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_DISABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_ANYEDGE,
-    };
-    if (gpio_config(&io) != ESP_OK) {
-        return false;
-    }
-    esp_err_t err = gpio_install_isr_service(0);
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {  // INVALID_STATE: already installed (button driver)
-        ESP_LOGE(TAG, "gpio isr service: %s", esp_err_to_name(err));
-        return false;
-    }
-    if (gpio_isr_handler_add(PIN_GDO2, gdo2_isr, NULL) != ESP_OK) {
-        return false;
-    }
-    gpio_intr_disable(PIN_GDO2);
-    return true;
-}
-
-esp_err_t fan_rf_start(hbfan_speed_t assumed_sent, fan_rf_settled_cb_t settled_cb, fan_rf_remote_cb_t remote_cb)
+esp_err_t fan_rf_start(hbfan_speed_t assumed_sent, fan_rf_settled_cb_t settled_cb, fan_rf_report_cb_t report_cb)
 {
     s_sent = assumed_sent;
+    s_saved = assumed_sent;
     s_settled_cb = settled_cb;
-    s_remote_cb = remote_cb;
+    s_report_cb = report_cb;
     s_queue = xQueueCreate(1, sizeof(hbfan_speed_t));
+    if (s_queue == NULL) {
+        ESP_LOGE(TAG, "no memory for the request queue; fan control disabled");
+        return ESP_ERR_NO_MEM;
+    }
 
     const cc1101_config_t radio = {
         .host = SPI2_HOST,
-        .pin_sck = PIN_SCK,
-        .pin_mosi = PIN_MOSI,
-        .pin_miso = PIN_MISO,
-        .pin_cs = PIN_CS,
-        .freq_hz = CARRIER_HZ,
+        .pin_sck = HB_PIN_SCK,
+        .pin_mosi = HB_PIN_MOSI,
+        .pin_miso = HB_PIN_MISO,
+        .pin_cs = HB_PIN_CS,
+        .freq_hz = HB_CARRIER_HZ,
     };
     esp_err_t err = cc1101_init(&radio);
+    // ESP_ERR_NOT_FOUND: SPI is up but the chip did not answer (loose wire); the RF task keeps
+    // trying to bring it back. Any other error means the SPI bus itself could not be set up.
+    s_spi_ok = (err == ESP_OK || err == ESP_ERR_NOT_FOUND);
     if (err == ESP_OK) {
-        err = hb_fan_tx_init(PIN_GDO0);
+        err = hb_fan_tx_init(HB_PIN_GDO0);
+        s_tx_inited = (err == ESP_OK);
     }
     s_radio_ok = (err == ESP_OK);
     if (s_radio_ok) {
@@ -314,9 +457,14 @@ esp_err_t fan_rf_start(hbfan_speed_t assumed_sent, fan_rf_settled_cb_t settled_c
         ESP_LOGI(TAG, "CC1101 ready (VERSION 0x%02x), assuming fan is %s, remote receive %s", cc1101_version(),
                  speed_name(assumed_sent), s_rx_ok ? "on" : "OFF (GDO2 setup failed)");
     } else {
-        ESP_LOGE(TAG, "CC1101 init failed: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "CC1101 init failed: %s%s", esp_err_to_name(err), s_spi_ok ? " (will keep retrying)" : "");
     }
-    xTaskCreate(rf_task, "fan_rf", 4096, NULL, 5, NULL);
+    if (xTaskCreate(rf_task, "fan_rf", 4096, NULL, 5, NULL) != pdPASS) {
+        ESP_LOGE(TAG, "could not start the RF task; fan control disabled");
+        vQueueDelete(s_queue);
+        s_queue = NULL;
+        return ESP_ERR_NO_MEM;
+    }
     return err;
 }
 

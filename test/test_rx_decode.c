@@ -1,8 +1,10 @@
 // Host test for the receive decoder: feeds the raw pulse timings from the Flipper captures
 // (flipper_sub_files/*.sub, which include receiver noise before the remote's frames) through
 // hb_rx_decoder_feed() and checks that the expected frame comes out, parses, and repeats.
-//   gcc -Wall -Wextra -Werror -I../components/hb_rf/include ../components/hb_rf/hb_fan_frame.c \
+//   gcc -Wall -Wextra -Werror -I../components/hb_rf/include ../components/hb_rf/hb_fan_frame.c
 //       ../components/hb_rf/hb_fan_rx_decode.c test_rx_decode.c -o test_rx_decode
+// (one command; no trailing backslash here, since a backslash at the end of a // comment line
+// trips -Wcomment)
 //   ./test_rx_decode ../flipper_sub_files
 #include <stdio.h>
 #include <stdlib.h>

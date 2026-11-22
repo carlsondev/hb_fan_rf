@@ -90,6 +90,24 @@ public:
     }
 };
 
+// Pushes a speed into the cluster as the current state (33/66/100), without it counting as a
+// controller request. Matter thread only.
+static void show_speed(hbfan_speed_t speed)
+{
+    FanControlCluster *cluster = FanControl::FindClusterOnEndpoint(s_endpoint_id);
+    if (cluster == nullptr) {
+        return;
+    }
+    uint8_t percent = hbfan_percent_for_speed(speed);
+    s_settling = true;  // not a request from a controller: don't send it back out
+    cluster->SetPercentSetting(chip::app::DataModel::MakeNullable(percent));
+    s_settling = false;
+    cluster->SetPercentCurrent(percent);
+    cluster->SetSpeedCurrent((uint8_t)speed);
+    MatterReportingAttributeChangeCallback(s_endpoint_id, FanControl::Id, FanControl::Attributes::PercentSetting::Id);
+    MatterReportingAttributeChangeCallback(s_endpoint_id, FanControl::Id, FanControl::Attributes::PercentCurrent::Id);
+}
+
 // Runs on the Matter thread once the RF task has settled on a target: reports the rounded
 // speed back (so Home's slider shows 33/66/100) and saves the resume speed.
 static void settle_work(intptr_t arg)
@@ -98,19 +116,9 @@ static void settle_work(intptr_t arg)
     if (settled != s_target) {
         return;  // superseded by a newer request
     }
-    FanControlCluster *cluster = FanControl::FindClusterOnEndpoint(s_endpoint_id);
-    if (cluster != nullptr) {
-        uint8_t percent = hbfan_percent_for_speed(settled);
-        s_settling = true;
-        cluster->SetPercentSetting(chip::app::DataModel::MakeNullable(percent));
-        s_settling = false;
-        cluster->SetPercentCurrent(percent);
-        cluster->SetSpeedCurrent((uint8_t)settled);
-        // Also report both even if unchanged, in case a controller missed the change.
-        MatterReportingAttributeChangeCallback(s_endpoint_id, FanControl::Id, FanControl::Attributes::PercentSetting::Id);
-        MatterReportingAttributeChangeCallback(s_endpoint_id, FanControl::Id, FanControl::Attributes::PercentCurrent::Id);
-        ESP_LOGI(TAG, "settled: speed %d, reported %u%%", settled, percent);
-    }
+    // show_speed() also reports both attributes even if unchanged, in case a controller missed it.
+    show_speed(settled);
+    ESP_LOGI(TAG, "settled: speed %d, reported %u%%", settled, hbfan_percent_for_speed(settled));
     if (s_last_on != s_last_on_saved) {
         if (hbfan_config_set_last_on((uint8_t)s_last_on) == ESP_OK) {
             s_last_on_saved = s_last_on;
@@ -118,9 +126,10 @@ static void settle_work(intptr_t arg)
     }
 }
 
-// Runs on the Matter thread after a press of the fan's own remote: show its state in Home.
-// Nothing is transmitted (the remote is the authority; see STATUS.md).
-static void remote_work(intptr_t arg)
+// Runs on the Matter thread when Home should show what the fan is doing without anything being
+// transmitted: after a press of the fan's own remote (the remote is the authority; see
+// STATUS.md), or after an app request could not be sent.
+static void report_work(intptr_t arg)
 {
     hbfan_speed_t speed = (hbfan_speed_t)arg;
     s_target = speed;
@@ -128,18 +137,8 @@ static void remote_work(intptr_t arg)
     if (speed != HBFAN_OFF) {
         s_last_on = speed;
     }
-    FanControlCluster *cluster = FanControl::FindClusterOnEndpoint(s_endpoint_id);
-    if (cluster != nullptr) {
-        uint8_t percent = hbfan_percent_for_speed(speed);
-        s_settling = true;  // not a request from a controller: don't send it back out
-        cluster->SetPercentSetting(chip::app::DataModel::MakeNullable(percent));
-        s_settling = false;
-        cluster->SetPercentCurrent(percent);
-        cluster->SetSpeedCurrent((uint8_t)speed);
-        MatterReportingAttributeChangeCallback(s_endpoint_id, FanControl::Id, FanControl::Attributes::PercentSetting::Id);
-        MatterReportingAttributeChangeCallback(s_endpoint_id, FanControl::Id, FanControl::Attributes::PercentCurrent::Id);
-        ESP_LOGI(TAG, "remote: Home now shows speed %d (%u%%)", speed, percent);
-    }
+    show_speed(speed);
+    ESP_LOGI(TAG, "Home now shows speed %d (%u%%)", speed, hbfan_percent_for_speed(speed));
     if (s_last_on != s_last_on_saved) {
         if (hbfan_config_set_last_on((uint8_t)s_last_on) == ESP_OK) {
             s_last_on_saved = s_last_on;
@@ -148,11 +147,11 @@ static void remote_work(intptr_t arg)
 }
 
 // Called from the RF task.
-static void on_rf_remote(hbfan_speed_t speed)
+static void on_rf_report(hbfan_speed_t speed)
 {
-    CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(remote_work, (intptr_t)speed);
+    CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(report_work, (intptr_t)speed);
     if (err != CHIP_NO_ERROR) {
-        ESP_LOGE(TAG, "failed to schedule remote update: %" CHIP_ERROR_FORMAT, err.Format());
+        ESP_LOGE(TAG, "failed to schedule state report: %" CHIP_ERROR_FORMAT, err.Format());
     }
 }
 
@@ -201,13 +200,23 @@ void fan_control_server_ready(uint16_t endpoint_id)
         ESP_LOGE(TAG, "Fan Control cluster not found on endpoint %u; fan will not respond", endpoint_id);
         return;
     }
-    // The cluster restores FanMode from its own storage; take that as the fan's current state
-    // and do not transmit at boot.
-    s_target = speed_from_state(cluster->GetFanMode(), cluster->GetPercentSetting());
-    ESP_LOGI(TAG, "restored: target %d, last on %d", s_target, s_last_on);
-
+    // Restore what the fan was last sent or seen at (our own NVS record: esp-matter keeps
+    // PercentSetting volatile, so it reads 0 after a reboot). Without a record, fall back to the
+    // FanMode the cluster persisted. Nothing is transmitted at boot.
+    uint8_t state = 0;
+    const char *from = "saved state";
+    if (hbfan_config_get_state(&state) == ESP_OK) {
+        s_target = (hbfan_speed_t)state;
+    } else {
+        s_target = speed_from_mode(cluster->GetFanMode());
+        from = "FanMode";
+    }
+    ESP_LOGI(TAG, "restored from %s: target %d, last on %d", from, s_target, s_last_on);
     static HbFanDelegate delegate(endpoint_id);
     FanControl::SetDefaultDelegate(endpoint_id, &delegate);
 
-    fan_rf_start(s_target, on_rf_settled, on_rf_remote);
+    // Show it in Home. show_speed() marks the write as ours, so it is not taken as a request.
+    show_speed(s_target);
+
+    fan_rf_start(s_target, on_rf_settled, on_rf_report);
 }

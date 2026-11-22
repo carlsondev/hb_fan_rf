@@ -13,9 +13,9 @@ ESP32-H2 + CC1101 test app that replays and builds Harbor Breeze (Rhine 7098T) f
 | MISO (SO) | 0 |
 | CSN | 1 |
 | GDO0 | 10 |
-| GDO2 | 11 (unused for now, for receive later) |
+| GDO2 | 11 (receive: `rx` command, and the Matter app follows the remote) |
 
-These pins are set as defines at the top of `main/main.c`. Change them if your header labels differ. Avoid GPIO 2, 3, 8, 9, 25, 23/24 and 26/27.
+These pins are set in `components/hb_rf/include/hb_board_pins.h`, shared by this app and the Matter app. Change them there if your header labels differ, and keep `docs/wiring_perfboard.svg` in step. Avoid GPIO 2, 3, 8, 9, 25, 23/24 and 26/27.
 
 Antenna: the modules are tuned for 433 MHz. If range is poor, solder a 24.7 cm straight wire (quarter wave at 304 MHz) to the ANT pad.
 
