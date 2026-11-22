@@ -6,13 +6,17 @@
 // between sends, listens on GDO2 for the fan's own remote so Home follows it (no re-send),
 // and the DIP code and resume speed live in NVS (hbfan_config.cpp). See STATUS.md.
 //
-// Console: `matter esp hbfan [dip <dddd>]`, `matter device factoryreset`, `matter onboardingcodes ble`.
+// Console: `matter esp hbfan [dip <dddd> | log [n|all] | log clear | now]`, `matter device factoryreset`,
+// `matter onboardingcodes ble`. Events are kept across reboots in the evlog partition (evlog.c).
 // Holding BOOT for 5 s and releasing also factory-resets.
 
 #include <cinttypes>
 
 #include <esp_err.h>
 #include <esp_log.h>
+#include <esp_system.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include <nvs_flash.h>
 
 #include <esp_matter.h>
@@ -28,8 +32,11 @@
 
 #include <app/server/CommissioningWindowManager.h>
 #include <app/server/Server.h>
+#include <platform/CHIPDeviceLayer.h>
 
+#include "evlog.h"
 #include "fan_control.h"
+#include "fan_rf.h"
 #include "hbfan_config.h"
 
 static const char *TAG = "hb_fan";
@@ -48,21 +55,26 @@ static void app_event_cb(const ChipDeviceEvent *event, intptr_t /*arg*/)
     switch (event->Type) {
     case chip::DeviceLayer::DeviceEventType::kCommissioningComplete:
         ESP_LOGI(TAG, "Commissioning complete");
+        evlog_add(EV_COMMISSION, 1, 0);
         break;
     case chip::DeviceLayer::DeviceEventType::kFailSafeTimerExpired:
         ESP_LOGI(TAG, "Commissioning failed, fail safe timer expired");
+        evlog_add(EV_COMMISSION, 2, 0);
         break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowOpened:
         ESP_LOGI(TAG, "Commissioning window opened");
+        evlog_add(EV_COMMISSION, 3, 0);
         // An unpaired board never gets kServerReady (it waits for DNS-SD, which needs a Thread
         // network), so start the fan here too. fan_control_server_ready() runs only once.
         fan_control_server_ready(s_fan_endpoint_id);
         break;
     case chip::DeviceLayer::DeviceEventType::kCommissioningWindowClosed:
         ESP_LOGI(TAG, "Commissioning window closed");
+        evlog_add(EV_COMMISSION, 4, 0);
         break;
     case chip::DeviceLayer::DeviceEventType::kFabricRemoved: {
         ESP_LOGI(TAG, "Fabric removed");
+        evlog_add(EV_COMMISSION, 5, 0);
         // After the last controller removes us, reopen pairing so the board can be re-added
         // without a factory reset.
         if (chip::Server::GetInstance().GetFabricTable().FabricCount() == 0) {
@@ -79,6 +91,14 @@ static void app_event_cb(const ChipDeviceEvent *event, intptr_t /*arg*/)
     }
     case chip::DeviceLayer::DeviceEventType::kFabricCommitted:
         ESP_LOGI(TAG, "Fabric committed");
+        evlog_add(EV_COMMISSION, 6, 0);
+        break;
+    case chip::DeviceLayer::DeviceEventType::kThreadStateChange:
+        if (event->ThreadStateChange.RoleChanged) {
+            bool attached = chip::DeviceLayer::ConnectivityMgr().IsThreadAttached();
+            ESP_LOGI(TAG, "Thread %s", attached ? "attached" : "detached");
+            evlog_add(EV_THREAD, attached ? 1 : 0, 0);
+        }
         break;
     case chip::DeviceLayer::DeviceEventType::kServerReady:
         fan_control_server_ready(s_fan_endpoint_id);
@@ -114,6 +134,11 @@ static esp_err_t app_attribute_update_cb(attribute::callback_type_t type, uint16
 {
     if (endpoint_id == s_fan_endpoint_id && cluster_id == FanControl::Id) {
         if (type == PRE_UPDATE) {
+            if (attribute_id == FanControl::Attributes::FanMode::Id ||
+                attribute_id == FanControl::Attributes::PercentSetting::Id ||
+                attribute_id == FanControl::Attributes::SpeedSetting::Id) {
+                evlog_add(EV_ATTR_WRITE, (uint8_t)attribute_id, val->val.u8);
+            }
             fan_control_on_pre_update(attribute_id, val);
         }
         // u8 covers every Fan Control attribute we expose; 255 means null for the nullable ones.
@@ -121,6 +146,26 @@ static esp_err_t app_attribute_update_cb(attribute::callback_type_t type, uint16
                  fan_attr_name(attribute_id), attribute_id, val->val.u8, (int)val->type);
     }
     return ESP_OK;
+}
+
+// Every 15 minutes (first after 1 minute): Thread attached, radio ok, fabric count, free heap and
+// how long ago the RF task last ran its loop. A stuck RF task or a lost network shows up here.
+static void heartbeat_task(void * /*arg*/)
+{
+    vTaskDelay(pdMS_TO_TICKS(60 * 1000));
+    for (;;) {
+        bool attached = false;
+        uint8_t fabrics = 0;
+        {
+            esp_matter::lock::ScopedChipStackLock lock(portMAX_DELAY);
+            attached = chip::DeviceLayer::ConnectivityMgr().IsThreadAttached();
+            fabrics = chip::Server::GetInstance().GetFabricTable().FabricCount();
+        }
+        uint8_t flags = (attached ? 1 : 0) | (fan_rf_radio_ok() ? 2 : 0) | (uint8_t)((fabrics & 0x0F) << 4);
+        uint32_t heap_kb = esp_get_free_heap_size() / 1024;
+        evlog_add(EV_HEARTBEAT, flags, (heap_kb << 16) | (fan_rf_loop_age_s() & 0xFFFF));
+        vTaskDelay(pdMS_TO_TICKS(15 * 60 * 1000));
+    }
 }
 
 static void button_init(void)
@@ -149,6 +194,10 @@ extern "C" void app_main()
     }
     if (nvs_err != ESP_OK) {
         ESP_LOGE(TAG, "nvs_flash_init: %s", esp_err_to_name(nvs_err));
+    }
+    evlog_init();
+    if (nvs_err != ESP_OK) {
+        evlog_add(EV_NVS_ERROR, 0, (uint32_t)nvs_err);
     }
     button_init();
 
@@ -196,6 +245,10 @@ extern "C" void app_main()
 
     esp_err_t err = esp_matter::start(app_event_cb);
     ABORT_APP_ON_FAILURE(err == ESP_OK, ESP_LOGE(TAG, "Failed to start Matter, err:%d", err));
+
+    if (xTaskCreate(heartbeat_task, "heartbeat", 3072, NULL, 2, NULL) != pdPASS) {
+        ESP_LOGE(TAG, "could not start the heartbeat task");
+    }
 
 #if CONFIG_ENABLE_CHIP_SHELL
     esp_matter::console::diagnostics_register_commands();

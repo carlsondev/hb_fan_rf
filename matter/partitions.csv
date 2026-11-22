@@ -8,3 +8,5 @@ phy_init, data, phy,     ,          0x1000,
 ota_0,    app,  ota_0,   0x20000,   0x1E0000,
 ota_1,    app,  ota_1,   0x200000,  0x1E0000,
 fctry,    data, nvs,     0x3E0000,  0x6000
+# Persistent event log (evlog.c): 96 KB ring of 16-byte records in previously unused flash.
+evlog,    data, 0x40,    0x3E8000,  0x18000,

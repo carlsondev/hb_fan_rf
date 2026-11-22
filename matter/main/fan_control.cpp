@@ -8,6 +8,7 @@
 #include <app/reporting/reporting.h>
 #include <platform/PlatformManager.h>
 
+#include "evlog.h"
 #include "fan_logic.h"
 #include "fan_rf.h"
 #include "hbfan_config.h"
@@ -62,12 +63,15 @@ public:
                 hbfan_speed_t resumed = hbfan_resume_speed(want, s_last_on);
                 if (resumed != want) {
                     ESP_LOGI(TAG, "turn on: resuming last speed %d", resumed);
+                    evlog_add(EV_RESUME, (uint8_t)resumed, 0);
                 }
                 want = resumed;
             }
         }
         ESP_LOGI(TAG, "drive state: mode %d, percent %d -> target %d", (int)state.mode,
                  state.percentSetting.IsNull() ? -1 : state.percentSetting.Value(), want);
+        evlog_add(EV_DRIVE, (uint8_t)want,
+                  (uint32_t)state.mode | ((uint32_t)(state.percentSetting.IsNull() ? 255 : state.percentSetting.Value()) << 8));
         if (want != s_target) {
             s_target = want;
             if (want != HBFAN_OFF) {
@@ -119,6 +123,7 @@ static void settle_work(intptr_t arg)
     // show_speed() also reports both attributes even if unchanged, in case a controller missed it.
     show_speed(settled);
     ESP_LOGI(TAG, "settled: speed %d, reported %u%%", settled, hbfan_percent_for_speed(settled));
+    evlog_add(EV_SETTLED, (uint8_t)settled, 0);
     if (s_last_on != s_last_on_saved) {
         if (hbfan_config_set_last_on((uint8_t)s_last_on) == ESP_OK) {
             s_last_on_saved = s_last_on;
@@ -139,6 +144,7 @@ static void report_work(intptr_t arg)
     }
     show_speed(speed);
     ESP_LOGI(TAG, "Home now shows speed %d (%u%%)", speed, hbfan_percent_for_speed(speed));
+    evlog_add(EV_REPORT, (uint8_t)speed, 0);
     if (s_last_on != s_last_on_saved) {
         if (hbfan_config_set_last_on((uint8_t)s_last_on) == ESP_OK) {
             s_last_on_saved = s_last_on;
@@ -212,6 +218,7 @@ void fan_control_server_ready(uint16_t endpoint_id)
         from = "FanMode";
     }
     ESP_LOGI(TAG, "restored from %s: target %d, last on %d", from, s_target, s_last_on);
+    evlog_add(EV_RESTORE, (uint8_t)s_target, (uint32_t)s_last_on | ((from[0] == 's' ? 1u : 2u) << 8));
     static HbFanDelegate delegate(endpoint_id);
     FanControl::SetDefaultDelegate(endpoint_id, &delegate);
 

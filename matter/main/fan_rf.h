@@ -31,6 +31,13 @@ esp_err_t fan_rf_start(hbfan_speed_t assumed_sent, fan_rf_settled_cb_t settled_c
 // while a request is pending or kick-starting cancels it (the most recent action wins).
 void fan_rf_request(hbfan_speed_t target);
 
+// Seconds since the RF task last ran its loop (0xFFFF if it never ran). It loops every ~10 ms, so
+// anything above a few seconds means it is stuck. For the heartbeat.
+uint32_t fan_rf_loop_age_s(void);
+
+// Whether the radio is currently configured and usable.
+bool fan_rf_radio_ok(void);
+
 #ifdef __cplusplus
 }
 #endif

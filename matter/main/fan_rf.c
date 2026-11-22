@@ -10,9 +10,11 @@
 #include <freertos/queue.h>
 #include <freertos/task.h>
 #include <hal/gpio_ll.h>
+#include <nvs.h>
 #include <soc/gpio_struct.h>
 
 #include "cc1101.h"
+#include "evlog.h"
 #include "hb_board_pins.h"
 #include "hb_fan_frame.h"
 #include "hb_fan_rx_decode.h"
@@ -85,6 +87,7 @@ static bool s_tx_inited; // hb_fan_tx_init() done (it must run only once)
 static bool s_rx_ok;
 static hb_rx_decoder_t s_dec;
 static int64_t s_rx_since_us;
+static volatile int64_t s_last_loop_us;  // RF task liveness, read by the heartbeat
 
 static const char *speed_name(hbfan_speed_t s)
 {
@@ -196,6 +199,7 @@ static bool radio_recover(void)
     if (s_radio_ok != was_ok || !s_radio_ok) {
         ESP_LOGW(TAG, "radio recovery: %s", esp_err_to_name(err));
     }
+    evlog_add(EV_RADIO_RECOVER, s_radio_ok ? 1 : 0, (uint32_t)err);
     rx_start();
     return s_radio_ok;
 }
@@ -206,20 +210,23 @@ typedef enum {
     SEND_GIVE_UP,  // no DIP code or no radio; retrying will not help
 } send_result_t;
 
-static send_result_t transmit(hbfan_speed_t s)
+static send_result_t transmit(hbfan_speed_t s, int attempt)
 {
     char dip[HBFAN_DIP_LEN + 1] = {0};
     if (hbfan_config_get_dip(dip) != ESP_OK) {
         ESP_LOGE(TAG, "not sending %s: DIP code not set (matter esp hbfan dip <dddd>)", speed_name(s));
+        evlog_add(EV_SEND, (uint8_t)s, (uint32_t)ESP_ERR_NVS_NOT_FOUND | ((uint32_t)attempt << 24));
         return SEND_GIVE_UP;
     }
     if (!s_radio_ok && !radio_recover()) {
         ESP_LOGE(TAG, "not sending %s: CC1101 not available", speed_name(s));
+        evlog_add(EV_SEND, (uint8_t)s, (uint32_t)ESP_ERR_INVALID_STATE | ((uint32_t)attempt << 24));
         return s_spi_ok ? SEND_RETRY : SEND_GIVE_UP;
     }
     rx_stop();  // the radio can't listen while it transmits
     esp_err_t err = hb_fan_tx_send(dip, speed_code(s), REPEATS);
     ESP_LOGI(TAG, "sent %s to DIP %s x%d: %s", speed_name(s), dip, REPEATS, esp_err_to_name(err));
+    evlog_add(EV_SEND, (uint8_t)s, ((uint32_t)err & 0xFFFFFF) | ((uint32_t)attempt << 24));
     if (err == ESP_OK) {
         set_sent(s);
         rx_start();
@@ -273,15 +280,18 @@ static bool finish_burst(burst_t *b)
     bool used = false;
     if (b->frames < REMOTE_MIN_FRAMES) {
         ESP_LOGI(TAG, "remote: ignored a fragment (%d frame)", b->frames);
+        evlog_add(EV_REMOTE_IGNORED, 1, (uint32_t)b->frames);
     } else if (!hb_frame_parse(b->bits, dip, &code, NULL)) {
         // cannot happen: only parsed frames are stored
     } else {
         char mine[HBFAN_DIP_LEN + 1] = {0};
         if (hbfan_config_get_dip(mine) != ESP_OK || strcmp(dip, mine) != 0) {
             ESP_LOGI(TAG, "remote: DIP %s is another fan, ignored", dip);
+            evlog_add(EV_REMOTE_IGNORED, 2, (uint32_t)b->frames);
         } else {
             hbfan_speed_t s = speed_from_code(code);
             ESP_LOGI(TAG, "remote: fan %s (%d frames), updating Home without re-sending", speed_name(s), b->frames);
+            evlog_add(EV_REMOTE, (uint8_t)s, (uint32_t)b->frames);
             set_sent(s);  // the fan most likely followed its remote; no transmission
             if (s_report_cb) {
                 s_report_cb(s);
@@ -325,12 +335,14 @@ static void op_step(send_op_t *op, int64_t now)
     bool done = false;
     if (!op->kicked && op->target == s_sent) {
         ESP_LOGI(TAG, "already %s, nothing to send", speed_name(op->target));
+        evlog_add(EV_ALREADY, (uint8_t)op->target, 0);
         op->active = false;
         return;
     }
     if (!op->kicked && hbfan_needs_kick(s_sent, op->target)) {
         ESP_LOGI(TAG, "kick-start: high for %d ms before %s", KICK_MS, speed_name(op->target));
-        r = transmit(HBFAN_HIGH);
+        evlog_add(EV_KICK, (uint8_t)op->target, 0);
+        r = transmit(HBFAN_HIGH, op->attempts + 1);
         if (r == SEND_OK) {
             op->kicked = true;
             op->kick_until_us = esp_timer_get_time() + KICK_MS * 1000LL;
@@ -338,7 +350,7 @@ static void op_step(send_op_t *op, int64_t now)
             return;
         }
     } else {
-        r = transmit(op->target);
+        r = transmit(op->target, op->attempts + 1);
         done = (r == SEND_OK);
     }
     if (done) {
@@ -350,6 +362,7 @@ static void op_step(send_op_t *op, int64_t now)
         ESP_LOGE(TAG, "giving up on %s after %d attempt(s); Home reverts to %s", speed_name(op->target),
                  op->attempts, speed_name(s_sent));
         op->active = false;
+        evlog_add(EV_GIVE_UP, (uint8_t)op->target, (uint32_t)s_sent);
         if (s_report_cb) {
             s_report_cb(s_sent);  // show what the fan is actually doing
         }
@@ -381,15 +394,18 @@ static void rf_task(void *arg)
 
         drain_rx(&burst);
         int64_t now = esp_timer_get_time();
+        s_last_loop_us = now;
 
         if (s_overflow != overflow_seen) {
             ESP_LOGW(TAG, "GDO2 pulse ring overflowed (%lu pulses dropped so far)", (unsigned long)s_overflow);
+            evlog_add(EV_RX_OVERFLOW, 0, s_overflow);
             overflow_seen = s_overflow;
         }
 
         if (burst.frames > 0 && now - burst.last_us > REMOTE_QUIET_MS * 1000LL) {
             if (finish_burst(&burst) && (have_request || op.active)) {
                 ESP_LOGI(TAG, "remote press overrides the pending app request");
+                evlog_add(EV_REMOTE_OVERRIDE, 0, 0);
                 have_request = false;
                 op.active = false;
             }
@@ -415,6 +431,9 @@ static void rf_task(void *arg)
         if (idle && now >= next_health_us) {
             next_health_us = now + HEALTH_MS * 1000LL;
             if (!s_radio_ok || !cc1101_config_ok()) {
+                if (s_radio_ok) {
+                    evlog_add(EV_RADIO_CHECK_FAIL, 0, 0);
+                }
                 radio_recover();
             } else if (now - s_rx_since_us >= RECAL_MS * 1000LL) {
                 rx_start();  // recalibrate for temperature drift
@@ -467,6 +486,17 @@ esp_err_t fan_rf_start(hbfan_speed_t assumed_sent, fan_rf_settled_cb_t settled_c
     }
     return err;
 }
+
+uint32_t fan_rf_loop_age_s(void)
+{
+    if (s_last_loop_us == 0) {
+        return 0xFFFF;  // task never ran
+    }
+    int64_t age = (esp_timer_get_time() - s_last_loop_us) / 1000000;
+    return age > 0xFFFF ? 0xFFFF : (uint32_t)age;
+}
+
+bool fan_rf_radio_ok(void) { return s_radio_ok; }
 
 void fan_rf_request(hbfan_speed_t target)
 {

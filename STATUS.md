@@ -81,6 +81,13 @@ Code review fixes (2026-11-22), not yet run on hardware:
 - Not changed on purpose: the 1-49/50-83/84-100 rounding (spec rounding would make Home's ~70% "two thirds" drag go to high), and "PercentSetting 100 while off = turn on" (Home's tile and "set to 100%" write the same thing, so they can't be told apart).
 - Retest on the fan: normal sends, kick from off, remote press, a reboot while running (Home should keep the speed), pulling the CC1101 3V3 briefly (log should show the reload and the next send work).
 
+## Logging (2026-11-21)
+
+- On-device event log (`matter/main/evlog.c`): 16-byte records in a 96 KB `evlog` partition (0x3E8000, previously unused flash; adding it did not move NVS or affect pairing), about 6,000 records as a ring, kept across reboots and power loss. Records: boot (reset reason, boot number), restore, Thread attach/detach, commissioning events, every FanMode/PercentSetting/SpeedSetting write, drive state, resume, settle, Home-shows (remote or revert), kick, every send with attempt and result, already-at, give-up, remote presses and ignored bursts, radio recover/check failures, RX overflow, NVS errors, and a heartbeat every 15 min (Thread, radio, fabrics, free heap, RF task loop age; a large loop age means the RF task is stuck). Writes go through a queue to a low-priority task, so they never block the Matter thread or the RF task.
+- Console: `matter esp hbfan log [n|all]` (default 100), `matter esp hbfan log clear`, `matter esp hbfan now` (boot number and uptime, to map log times to wall time).
+- Host logger: `tools/serial_logger.py` saves every line the board prints, with wall-clock time, to `~/hbfan-logs/hbfan-YYYY-MM-DD.log`, reconnects on its own, and on each connect asks for `now` (`--dump` also saves the whole event log). Runs on the Mac or a Pi. Opening the port resets the board; harmless, it restores without transmitting.
+- First audit (boot 3): set 100% from off, off, 100% again, off, 100%: all sends ESP_OK. Note that 100% while off resumes the last speed (Home sends the same value for the tile and for "set to 100%"), which can look like the 100% was ignored.
+
 ## RF test results (2026-11-21)
 
 The real remote cycles Off -> High -> Medium -> Low -> Off (not Off -> Low -> Med -> High as the handoff assumed).

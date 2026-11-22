@@ -6,7 +6,11 @@
 #include <esp_log.h>
 #include <esp_matter_console.h>
 #include <freertos/FreeRTOS.h>
+#include <esp_timer.h>
 #include <nvs.h>
+#include <stdlib.h>
+
+#include "evlog.h"
 
 static const char *TAG = "hbfan_config";
 static const char *NVS_NAMESPACE = "hbfan";
@@ -166,7 +170,28 @@ static esp_err_t hbfan_console_handler(int argc, char **argv)
         printf("dip: %s (saved)\n", argv[1]);
         return ESP_OK;
     }
-    printf("usage: matter esp hbfan [dip <dddd>]\n");
+    if (argc >= 1 && strcmp(argv[0], "log") == 0) {
+        if (argc == 2 && strcmp(argv[1], "clear") == 0) {
+            evlog_clear();
+            printf("event log cleared\n");
+            return ESP_OK;
+        }
+        int n = 100;
+        if (argc == 2) {
+            n = strcmp(argv[1], "all") == 0 ? 0 : atoi(argv[1]);
+            if (n < 0) {
+                n = 100;
+            }
+        }
+        evlog_dump(n);
+        return ESP_OK;
+    }
+    if (argc == 1 && strcmp(argv[0], "now") == 0) {
+        // Note the real time when running this to map the log's boot/uptime stamps to wall time.
+        printf("boot %lu, uptime %.3f s\n", (unsigned long)evlog_boot(), esp_timer_get_time() / 1e6);
+        return ESP_OK;
+    }
+    printf("usage: matter esp hbfan [dip <dddd> | log [n|all] | log clear | now]\n");
     return ESP_ERR_INVALID_ARG;
 }
 
@@ -174,7 +199,7 @@ void hbfan_config_register_console(void)
 {
     static const esp_matter::console::command_t cmd = {
         .name = "hbfan",
-        .description = "Fan settings. Usage: matter esp hbfan [dip <dddd>]",
+        .description = "Fan settings and event log. Usage: matter esp hbfan [dip <dddd> | log [n|all] | log clear | now]",
         .handler = hbfan_console_handler,
     };
     if (esp_matter::console::add_commands(&cmd, 1) != ESP_OK) {
