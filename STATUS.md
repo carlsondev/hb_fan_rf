@@ -69,6 +69,18 @@ Receive phase, experiment (2026-11-21), RF test app `rx [seconds]` and `gdo2` co
 - Flashing the RF test app overwrites the Matter app's NVS (its app starts at 0x10000, where the Matter table puts `nvs`), so going back to `hb_fan_matter` needs an erase, a re-pair in Home and `matter esp hbfan dip 0001` again.
 - Runbook: after removing the accessory in Home, the board stayed in a Home-opened pairing window with a random passcode, and re-adding with the test code failed (PASE error 38). Fix: `matter device factoryreset` on the console, then re-add. With the board advertising, add it in Home via "My Accessory Isn't Shown Here" and the code, not the generic "Matter Accessory" tiles.
 
+Code review fixes (2026-11-22), not yet run on hardware:
+- Radio recovery: `cc1101_config_ok()` checks CHIP_RDYn and reads back IOCFG2/IOCFG0/PKTCTRL0/MDMCFG2/FREND0/FREQ; `cc1101_restore()` resets and reloads. The Matter RF task checks every 10 s while idle and after any failed send, and keeps retrying if the chip was missing at boot.
+- Failed sends: each step (kick or target) is retried 3 times, 2 s apart. If all fail, or the DIP is unset, Home reverts to what the fan is actually doing (same path as a remote press, nothing transmitted).
+- Kick-start: a low/medium request during a kick keeps the full 3 s of high and only changes the final speed; nothing is sent while a newer request is still debouncing.
+- Boot restore: the RF task saves the fan's actual speed to NVS (`state` key) whenever it changes (send or remote press). Boot restores from it and pushes it to the cluster, falling back to the persisted FanMode. PercentSetting is no longer used at boot (it is volatile and read 0).
+- Receive: GDO2 ISR on an IRAM ISR service, reading the pin with `gpio_ll_get_level`, so edges keep their timestamps during flash writes. RX is re-entered every 5 min when idle (SIDLE -> SRX recalibrates the synthesizer). Ring overflows are logged.
+- SPI: every CC1101 access takes a recursive lock (`cc1101_lock()`); a whole transmission holds it. MARCSTATE/RSSI are read until two reads agree (errata). `cc1101_set_frequency` rejects out-of-band values.
+- RMT: the symbol buffer is static, and a timed-out transmission resets the channel before leaving TX.
+- Pins live in `components/hb_rf/include/hb_board_pins.h` (unchanged values, still match `docs/wiring_perfboard.svg`).
+- Not changed on purpose: the 1-49/50-83/84-100 rounding (spec rounding would make Home's ~70% "two thirds" drag go to high), and "PercentSetting 100 while off = turn on" (Home's tile and "set to 100%" write the same thing, so they can't be told apart).
+- Retest on the fan: normal sends, kick from off, remote press, a reboot while running (Home should keep the speed), pulling the CC1101 3V3 briefly (log should show the reload and the next send work).
+
 ## RF test results (2026-11-21)
 
 The real remote cycles Off -> High -> Medium -> Low -> Off (not Off -> Low -> Med -> High as the handoff assumed).

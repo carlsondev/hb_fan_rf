@@ -5,12 +5,20 @@
 
 #include <esp_log.h>
 #include <esp_matter_console.h>
+#include <freertos/FreeRTOS.h>
 #include <nvs.h>
 
 static const char *TAG = "hbfan_config";
 static const char *NVS_NAMESPACE = "hbfan";
 static const char *KEY_DIP = "dip";
 static const char *KEY_LAST_ON = "last_on";
+static const char *KEY_STATE = "state";
+
+// The DIP code is read on every send and every remote burst (RF task) and set from the console
+// task, so keep a copy instead of opening NVS each time.
+static portMUX_TYPE s_dip_mux = portMUX_INITIALIZER_UNLOCKED;
+static char s_dip_cache[HBFAN_DIP_LEN + 1];
+static bool s_dip_cached;
 
 static bool dip_is_valid(const char *dip)
 {
@@ -27,6 +35,16 @@ static bool dip_is_valid(const char *dip)
 
 esp_err_t hbfan_config_get_dip(char out[HBFAN_DIP_LEN + 1])
 {
+    taskENTER_CRITICAL(&s_dip_mux);
+    bool cached = s_dip_cached;
+    if (cached) {
+        memcpy(out, s_dip_cache, sizeof(s_dip_cache));
+    }
+    taskEXIT_CRITICAL(&s_dip_mux);
+    if (cached) {
+        return ESP_OK;
+    }
+
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READONLY, &h);
     if (err != ESP_OK) {
@@ -37,6 +55,12 @@ esp_err_t hbfan_config_get_dip(char out[HBFAN_DIP_LEN + 1])
     nvs_close(h);
     if (err == ESP_OK && !dip_is_valid(out)) {
         return ESP_ERR_INVALID_STATE;
+    }
+    if (err == ESP_OK) {
+        taskENTER_CRITICAL(&s_dip_mux);
+        memcpy(s_dip_cache, out, sizeof(s_dip_cache));
+        s_dip_cached = true;
+        taskEXIT_CRITICAL(&s_dip_mux);
     }
     return err;
 }
@@ -56,35 +80,57 @@ esp_err_t hbfan_config_set_dip(const char *dip)
         err = nvs_commit(h);
     }
     nvs_close(h);
+    taskENTER_CRITICAL(&s_dip_mux);
+    if (err == ESP_OK) {
+        memcpy(s_dip_cache, dip, sizeof(s_dip_cache));
+        s_dip_cached = true;
+    } else {
+        s_dip_cached = false;  // unknown what NVS holds now; re-read next time
+    }
+    taskEXIT_CRITICAL(&s_dip_mux);
     return err;
 }
 
-esp_err_t hbfan_config_get_last_on(uint8_t *speed)
+static esp_err_t get_u8(const char *key, uint8_t *v)
 {
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READONLY, &h);
     if (err != ESP_OK) {
         return err;
     }
-    err = nvs_get_u8(h, KEY_LAST_ON, speed);
+    err = nvs_get_u8(h, key, v);
     nvs_close(h);
     return err;
 }
 
-esp_err_t hbfan_config_set_last_on(uint8_t speed)
+static esp_err_t set_u8(const char *key, uint8_t v)
 {
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
     if (err != ESP_OK) {
         return err;
     }
-    err = nvs_set_u8(h, KEY_LAST_ON, speed);
+    err = nvs_set_u8(h, key, v);
     if (err == ESP_OK) {
         err = nvs_commit(h);
     }
     nvs_close(h);
     return err;
 }
+
+esp_err_t hbfan_config_get_last_on(uint8_t *speed) { return get_u8(KEY_LAST_ON, speed); }
+esp_err_t hbfan_config_set_last_on(uint8_t speed) { return set_u8(KEY_LAST_ON, speed); }
+
+esp_err_t hbfan_config_get_state(uint8_t *speed)
+{
+    esp_err_t err = get_u8(KEY_STATE, speed);
+    if (err == ESP_OK && *speed > 3) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    return err;
+}
+
+esp_err_t hbfan_config_set_state(uint8_t speed) { return set_u8(KEY_STATE, speed); }
 
 // Commands added with add_commands() live under `matter esp`:
 // `matter esp hbfan`            show settings
@@ -100,6 +146,10 @@ static esp_err_t hbfan_console_handler(int argc, char **argv)
             printf("last speed: %u (1 low, 2 medium, 3 high)\n", last_on);
         } else {
             printf("last speed: (none saved, turn-on uses high)\n");
+        }
+        uint8_t state = 0;
+        if (hbfan_config_get_state(&state) == ESP_OK) {
+            printf("fan state: %u (0 off, 1 low, 2 medium, 3 high)\n", state);
         }
         return ESP_OK;
     }

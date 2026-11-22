@@ -18,6 +18,7 @@
 
 #include "cc1101.h"
 #include "driver/spi_master.h"
+#include "hb_board_pins.h"
 #include "esp_console.h"
 #include "esp_log.h"
 #include "hb_fan_frame.h"
@@ -25,16 +26,8 @@
 #include "rx_test.h"
 #include "test_mode.h"
 
-// ---- Wiring (check these against your DevKitM-1 header labels) ----
-// Avoid GPIO 2, 3, 8, 9, 25 (strapping/LED), 23/24 (console UART), 26/27 (USB).
-#define PIN_SCK 4
-#define PIN_MOSI 5
-#define PIN_MISO 0
-#define PIN_CS 1
-#define PIN_GDO0 10  // RMT output -> CC1101 GDO0 (TX data)
-// GDO2 -> GPIO 11, used by the `rx` command (rx_test.c).
+// Wiring: components/hb_rf/include/hb_board_pins.h. GDO2 is used by the `rx` command (rx_test.c).
 
-#define DEFAULT_FREQ_HZ 303900000UL
 #define DEFAULT_REPEATS 10
 
 static const char *TAG = "main";
@@ -144,17 +137,17 @@ void app_main(void)
 {
     const cc1101_config_t radio = {
         .host = SPI2_HOST,
-        .pin_sck = PIN_SCK,
-        .pin_mosi = PIN_MOSI,
-        .pin_miso = PIN_MISO,
-        .pin_cs = PIN_CS,
-        .freq_hz = DEFAULT_FREQ_HZ,
+        .pin_sck = HB_PIN_SCK,
+        .pin_mosi = HB_PIN_MOSI,
+        .pin_miso = HB_PIN_MISO,
+        .pin_cs = HB_PIN_CS,
+        .freq_hz = HB_CARRIER_HZ,
     };
     esp_err_t err = cc1101_init(&radio);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "CC1101 init failed: %s", esp_err_to_name(err));
     } else {
-        ESP_ERROR_CHECK(hb_fan_tx_init(PIN_GDO0));
+        ESP_ERROR_CHECK(hb_fan_tx_init(HB_PIN_GDO0));
     }
     test_mode_start(err == ESP_OK);
 

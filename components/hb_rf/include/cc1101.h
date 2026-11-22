@@ -1,6 +1,7 @@
 // Minimal CC1101 driver for asynchronous OOK transmit (data on GDO0) with ESP-IDF.
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "esp_err.h"
@@ -21,8 +22,21 @@ typedef struct {
 // Initializes the SPI bus, resets the CC1101 and loads the async OOK configuration.
 esp_err_t cc1101_init(const cc1101_config_t *cfg);
 
-// Changes the carrier frequency (valid bands: 300-348, 387-464, 779-928 MHz).
+// Changes the carrier frequency (valid bands: 300-348, 387-464, 779-928 MHz; anything else
+// returns ESP_ERR_INVALID_ARG). The fixed TEST0/FSCAL2 values are tuned for the 300-348 MHz band.
 esp_err_t cc1101_set_frequency(uint32_t freq_hz);
+
+// True if the chip answers (CHIP_RDYn low) and its configuration and carrier still match what
+// cc1101_init() loaded. False after a chip reset (registers back to power-on defaults).
+bool cc1101_config_ok(void);
+
+// Resets the chip and reloads the configuration and the last carrier. Leaves it in IDLE.
+esp_err_t cc1101_restore(void);
+
+// Recursive lock around the radio. Every SPI access takes it; hold it across a multi-step
+// sequence (e.g. a whole transmission) to keep other tasks off the radio meanwhile.
+void cc1101_lock(void);
+void cc1101_unlock(void);
 
 // Enters TX; the radio then keys the carrier from the level on GDO0.
 esp_err_t cc1101_tx_begin(void);

@@ -13,10 +13,13 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hal/gpio_ll.h"
+#include "hb_board_pins.h"
 #include "hb_fan_frame.h"
 #include "hb_fan_rx_decode.h"
+#include "soc/gpio_struct.h"
 
-#define PIN_GDO2 11
+#define PIN_GDO2 HB_PIN_GDO2
 #define RING_LEN 4096
 
 typedef struct {
@@ -37,7 +40,7 @@ static void IRAM_ATTR gdo2_isr(void *arg)
 {
     (void)arg;
     int64_t now = esp_timer_get_time();
-    int level = gpio_get_level(PIN_GDO2);
+    int level = gpio_ll_get_level(&GPIO, PIN_GDO2);  // gpio_get_level() is not in IRAM
     if (level == s_last_level) {
         return;  // missed the opposite edge; the next real change will carry the time
     }
@@ -82,7 +85,8 @@ static int cmd_rx(int argc, char **argv)
             .intr_type = GPIO_INTR_ANYEDGE,
         };
         ESP_ERROR_CHECK(gpio_config(&io));
-        esp_err_t err = gpio_install_isr_service(0);
+        // IRAM: keep timestamping edges while flash is busy (NVS writes).
+        esp_err_t err = gpio_install_isr_service(ESP_INTR_FLAG_IRAM);
         if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {  // INVALID_STATE: already installed
             printf("gpio isr service: %s\n", esp_err_to_name(err));
             return 1;
@@ -246,7 +250,7 @@ static int cmd_probe(int argc, char **argv)
 {
     (void)argc;
     (void)argv;
-    const int GDO0 = 10, SO = 0, CSN = 1;
+    const int GDO0 = HB_PIN_GDO0, SO = HB_PIN_MISO, CSN = HB_PIN_CS;
     if (s_isr_ready) {
         gpio_isr_handler_remove(PIN_GDO2);
         s_isr_ready = false;
@@ -262,10 +266,10 @@ static int cmd_probe(int argc, char **argv)
     gpio_set_direction(CSN, GPIO_MODE_OUTPUT);
 
     int e = count_edges(GDO0, 20);
-    printf("GDO0 (GPIO 10): %d edges in 20 ms  -> %s\n", e,
+    printf("GDO0 (GPIO %d): %d edges in 20 ms  -> %s\n", GDO0, e,
            e > 1000 ? "clock present: chip alive, GDO0 wire OK" : e > 0 ? "some activity (unexpected)" : "no clock");
     int g2 = gpio_get_level(PIN_GDO2);
-    printf("GDO2 (GPIO 11): %d  -> %s\n", g2, g2 == 0 ? "low = chip ready, GDO2 wire OK" : "high (not ready or not connected)");
+    printf("GDO2 (GPIO %d): %d  -> %s\n", PIN_GDO2, g2, g2 == 0 ? "low = chip ready, GDO2 wire OK" : "high (not ready or not connected)");
 
     gpio_set_level(CSN, 1);
     vTaskDelay(pdMS_TO_TICKS(2));
@@ -274,12 +278,12 @@ static int cmd_probe(int argc, char **argv)
     vTaskDelay(pdMS_TO_TICKS(2));
     int so_lo = gpio_get_level(SO);
     gpio_set_level(CSN, 1);
-    printf("SO (GPIO 0) with CSN (GPIO 1) high: %d (expect 1), low: %d (expect 0)  -> %s\n", so_hi, so_lo,
+    printf("SO (GPIO %d) with CSN (GPIO %d) high: %d (expect 1), low: %d (expect 0)  -> %s\n", SO, CSN, so_hi, so_lo,
            (so_hi == 1 && so_lo == 0) ? "CSN and SO wires OK" :
            (so_hi == 1 && so_lo == 1) ? "SO never pulled low: CSN or SO wire not connected" :
            (so_hi == 0 && so_lo == 0) ? "SO stuck low: SO shorted to GND or on another pin" : "odd result");
-    printf("If GDO0, GDO2, CSN and SO all pass but SPI reads 0x00, check SCK (GPIO 4) and SI (GPIO 5).\n"
-           "Reboot (press RESET) before using other commands.\n");
+    printf("If GDO0, GDO2, CSN and SO all pass but SPI reads 0x00, check SCK (GPIO %d) and SI (GPIO %d).\n"
+           "Reboot (press RESET) before using other commands.\n", HB_PIN_SCK, HB_PIN_MOSI);
     return 0;
 }
 
