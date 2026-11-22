@@ -367,6 +367,9 @@ esp_err_t cc1101_init(const cc1101_config_t *cfg)
     ESP_RETURN_ON_ERROR(spi_bus_add_device(cfg->host, &dev, &s_dev), TAG, "device");
 
     cc1101_lock();
+    // Set before the load: if the chip does not answer yet, cc1101_restore() later reloads this
+    // carrier (set_frequency_locked() only records it once the whole load succeeds).
+    s_freq_hz = cfg->freq_hz;
     esp_err_t err = reset_and_load(cfg->freq_hz);
     cc1101_unlock();
     return err;

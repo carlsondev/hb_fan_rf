@@ -57,6 +57,7 @@ class DailyLog:
 def run(args):
     log = DailyLog(args.dir)
     log.write(f"=== logger started (pid {os.getpid()}) ===")
+    last_open_error = None  # logged once per distinct error, not on every 2 s retry
     while True:
         port = args.port or find_port()
         if not port:
@@ -69,9 +70,13 @@ def run(args):
             s.rts = False
             s.open()
         except (serial.SerialException, OSError) as e:
-            log.write(f"=== cannot open {port}: {e}; retrying ===")
+            msg = f"cannot open {port}: {e}"
+            if msg != last_open_error:
+                log.write(f"=== {msg}; retrying every 2 s ===")
+                last_open_error = msg
             time.sleep(2)
             continue
+        last_open_error = None
         log.write(f"=== connected to {port} ===")
         asked_at = time.time() + 8  # give the board time to boot if opening reset it
         asked = False

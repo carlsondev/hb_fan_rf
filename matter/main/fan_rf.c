@@ -85,9 +85,13 @@ static bool s_spi_ok;    // cc1101_init() got as far as the SPI device (restore 
 static bool s_radio_ok;  // radio configured and transmitter ready
 static bool s_tx_inited; // hb_fan_tx_init() done (it must run only once)
 static bool s_rx_ok;
+static bool s_rx_listening;  // RX entered and the GDO2 interrupt on
 static hb_rx_decoder_t s_dec;
 static int64_t s_rx_since_us;
-static volatile int64_t s_last_loop_us;  // RF task liveness, read by the heartbeat
+static esp_err_t s_last_recover_err = ESP_OK;  // last radio_recover() result written to the log
+// RF task liveness in ms (0 = never ran), read by the heartbeat task. 32 bits so the read is
+// atomic; unsigned subtraction handles the wrap after 49 days.
+static volatile uint32_t s_last_loop_ms;
 
 static const char *speed_name(hbfan_speed_t s)
 {
@@ -157,6 +161,7 @@ static void rx_stop(void)
     if (s_rx_ok) {
         gpio_intr_disable(PIN_GDO2);
     }
+    s_rx_listening = false;
 }
 
 // Enters RX (SIDLE -> SRX, which also recalibrates the synthesizer) and starts decoding afresh.
@@ -171,8 +176,10 @@ static void rx_start(void)
     s_last_edge_us = esp_timer_get_time();
     s_last_level = gpio_get_level(PIN_GDO2);
     s_rx_since_us = s_last_edge_us;
+    s_rx_listening = false;
     if (cc1101_rx_begin() == ESP_OK) {
         gpio_intr_enable(PIN_GDO2);
+        s_rx_listening = true;
     } else {
         ESP_LOGW(TAG, "could not enter RX; will retry at the next radio check");
     }
@@ -199,7 +206,13 @@ static bool radio_recover(void)
     if (s_radio_ok != was_ok || !s_radio_ok) {
         ESP_LOGW(TAG, "radio recovery: %s", esp_err_to_name(err));
     }
-    evlog_add(EV_RADIO_RECOVER, s_radio_ok ? 1 : 0, (uint32_t)err);
+    // While the radio stays down this runs every 10 s; log only changes so the ring keeps its
+    // history (the heartbeat shows radio DOWN meanwhile). A recovery from a detected chip reset
+    // (was_ok) is always logged.
+    if (was_ok || s_radio_ok != was_ok || err != s_last_recover_err) {
+        evlog_add(EV_RADIO_RECOVER, s_radio_ok ? 1 : 0, (uint32_t)err);
+        s_last_recover_err = err;
+    }
     rx_start();
     return s_radio_ok;
 }
@@ -394,7 +407,7 @@ static void rf_task(void *arg)
 
         drain_rx(&burst);
         int64_t now = esp_timer_get_time();
-        s_last_loop_us = now;
+        s_last_loop_ms = (uint32_t)(now / 1000) | 1;  // never 0, which means "never ran"
 
         if (s_overflow != overflow_seen) {
             ESP_LOGW(TAG, "GDO2 pulse ring overflowed (%lu pulses dropped so far)", (unsigned long)s_overflow);
@@ -420,8 +433,10 @@ static void rf_task(void *arg)
         }
 
         // While a newer request is still settling, hold the current operation (including the
-        // end of a kick-start) so it can be retargeted instead of sending a stale speed.
-        if (!have_request) {
+        // end of a kick-start) so it can be retargeted instead of sending a stale speed. Also
+        // hold it while a remote press is arriving: when the press finishes it cancels the
+        // operation (the most recent action wins) instead of being sent over.
+        if (!have_request && burst.frames == 0) {
             op_step(&op, esp_timer_get_time());
         }
 
@@ -435,8 +450,8 @@ static void rf_task(void *arg)
                     evlog_add(EV_RADIO_CHECK_FAIL, 0, 0);
                 }
                 radio_recover();
-            } else if (now - s_rx_since_us >= RECAL_MS * 1000LL) {
-                rx_start();  // recalibrate for temperature drift
+            } else if (!s_rx_listening || now - s_rx_since_us >= RECAL_MS * 1000LL) {
+                rx_start();  // retry a failed RX entry, or recalibrate for temperature drift
             }
         }
     }
@@ -489,11 +504,12 @@ esp_err_t fan_rf_start(hbfan_speed_t assumed_sent, fan_rf_settled_cb_t settled_c
 
 uint32_t fan_rf_loop_age_s(void)
 {
-    if (s_last_loop_us == 0) {
+    uint32_t last = s_last_loop_ms;
+    if (last == 0) {
         return 0xFFFF;  // task never ran
     }
-    int64_t age = (esp_timer_get_time() - s_last_loop_us) / 1000000;
-    return age > 0xFFFF ? 0xFFFF : (uint32_t)age;
+    uint32_t age = ((uint32_t)(esp_timer_get_time() / 1000) - last) / 1000;
+    return age > 0xFFFF ? 0xFFFF : age;
 }
 
 bool fan_rf_radio_ok(void) { return s_radio_ok; }

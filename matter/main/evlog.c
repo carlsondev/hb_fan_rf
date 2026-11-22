@@ -227,17 +227,23 @@ void evlog_dump(int max)
         printf("event log unavailable\n");
         return;
     }
+    // Hold the mutex only for the snapshot: printing thousands of records takes tens of seconds,
+    // and the writer must keep emptying its queue meanwhile. Flash reads are serialized by the
+    // driver; a record the writer erases or replaces during the dump fails validation (or is a
+    // newer one) and is skipped.
     xSemaphoreTake(s_flash_mutex, portMAX_DELAY);
-    // Walk backwards from the newest to find where to start, then print forwards.
-    uint32_t count = 0, start = s_next;
+    uint32_t end = s_next;  // one past the newest record
+    xSemaphoreGive(s_flash_mutex);
+
+    // Walk backwards from the newest to find where to start, then print forwards. Erased slots
+    // are skipped, not treated as the end: after an interrupted write, evlog_init() continues at
+    // the next sector, leaving erased slots between the new records and the older history.
+    uint32_t count = 0, start = end;
     rec_t r;
     for (uint32_t k = 1; k <= s_nrec; k++) {
-        uint32_t idx = (s_next + s_nrec - k) % s_nrec;
+        uint32_t idx = (end + s_nrec - k) % s_nrec;
         read_rec(idx, &r);
         if (!rec_valid(&r)) {
-            if (r.seq == 0xFFFFFFFF) {
-                break;  // reached erased space: nothing older
-            }
             continue;
         }
         start = idx;
@@ -259,11 +265,10 @@ void evlog_dump(int max)
                 vTaskDelay(1);  // let the console drain on long dumps
             }
         }
-        if ((idx + 1) % s_nrec == s_next) {
+        if ((idx + 1) % s_nrec == end) {
             break;
         }
     }
-    xSemaphoreGive(s_flash_mutex);
 }
 
 void evlog_clear(void)

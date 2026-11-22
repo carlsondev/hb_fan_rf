@@ -177,11 +177,16 @@ static esp_err_t hbfan_console_handler(int argc, char **argv)
             return ESP_OK;
         }
         int n = 100;
-        if (argc == 2) {
-            n = strcmp(argv[1], "all") == 0 ? 0 : atoi(argv[1]);
-            if (n < 0) {
-                n = 100;
+        if (argc == 2 && strcmp(argv[1], "all") == 0) {
+            n = 0;
+        } else if (argc == 2) {
+            char *end = nullptr;
+            long v = strtol(argv[1], &end, 10);
+            if (end == argv[1] || *end != '\0' || v < 1 || v > 100000) {
+                printf("usage: matter esp hbfan log [n|all] (n = number of newest records)\n");
+                return ESP_ERR_INVALID_ARG;
             }
+            n = (int)v;
         }
         evlog_dump(n);
         return ESP_OK;

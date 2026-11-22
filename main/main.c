@@ -74,7 +74,8 @@ static int cmd_raw(int argc, char **argv)
 
 static int cmd_fan(int argc, char **argv)
 {
-    if (argc < 3 || strlen(argv[2]) != 2) {
+    if (argc < 3 || strlen(argv[2]) != 2 || (argv[2][0] != '0' && argv[2][0] != '1') ||
+        (argv[2][1] != '0' && argv[2][1] != '1')) {
         printf("usage: fan <dip, e.g. 0001> <code: 11|10|01|00> [repeats]\n");
         return 1;
     }
