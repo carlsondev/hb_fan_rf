@@ -287,6 +287,40 @@ static int cmd_probe(int argc, char **argv)
     return 0;
 }
 
+// `pinscan`: for every free GPIO, count edges for 20 ms (looks for the GDO0 power-up clock)
+// and read the level with pull-up and with pull-down (a driven pin reads the same both ways).
+// Leaves out strapping/LED/BOOT (2, 3, 8, 9, 25), console UART (23, 24) and USB (26, 27).
+// Takes the pins away from the drivers; reboot afterwards.
+static int cmd_pinscan(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    static const int pins[] = {0, 1, 4, 5, 10, 11, 12, 13, 14, 22};
+    if (s_isr_ready) {
+        gpio_isr_handler_remove(PIN_GDO2);
+        s_isr_ready = false;
+    }
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++) {
+        int p = pins[i];
+        gpio_reset_pin(p);
+        gpio_set_direction(p, GPIO_MODE_INPUT);
+        gpio_set_pull_mode(p, GPIO_FLOATING);
+        vTaskDelay(pdMS_TO_TICKS(2));
+        int e = count_edges(p, 20);
+        gpio_set_pull_mode(p, GPIO_PULLUP_ONLY);
+        vTaskDelay(pdMS_TO_TICKS(2));
+        int up = gpio_get_level(p);
+        gpio_set_pull_mode(p, GPIO_PULLDOWN_ONLY);
+        vTaskDelay(pdMS_TO_TICKS(2));
+        int down = gpio_get_level(p);
+        gpio_set_pull_mode(p, GPIO_FLOATING);
+        printf("GPIO %2d: %5d edges/20ms, pull-up %d, pull-down %d  -> %s\n", p, e, up, down,
+               e > 1000 ? "clock" : up == down ? (up ? "driven high" : "driven low") : "floating");
+    }
+    printf("Reboot (press RESET) before using other commands.\n");
+    return 0;
+}
+
 void rx_test_register_cmd(void)
 {
     const esp_console_cmd_t probe_cmd = {
@@ -295,6 +329,13 @@ void rx_test_register_cmd(void)
         .func = cmd_probe,
     };
     ESP_ERROR_CHECK(esp_console_cmd_register(&probe_cmd));
+
+    const esp_console_cmd_t pinscan_cmd = {
+        .command = "pinscan",
+        .help = "edges and pull-up/pull-down levels on every free GPIO (run right after a reset)",
+        .func = cmd_pinscan,
+    };
+    ESP_ERROR_CHECK(esp_console_cmd_register(&pinscan_cmd));
 
     const esp_console_cmd_t gdo2_cmd = {
         .command = "gdo2",
