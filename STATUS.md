@@ -134,7 +134,9 @@ Soldered unit (DevKit board MAC ...f7:6e:5e), RF test app, new pins (see Wiring)
 - After that: `info` 0x00/0x14 at 303.9 MHz, `gdo2` OK, `selftest` 8/8, a send to DIP 0000 returned ESP_OK.
 - `rx 60` in the living room, Living Room remote: all 8 presses decoded (high, medium, low, off, twice), 381 valid frames, 0 invalid, 0 overflows. RSSI -70 to -81 dBm, background -102 dBm; a few dB below the breadboard's -60 to -74 from the seat (distance and spring orientation not recorded).
 - TX on the real fan: `fan 0001 10 20` turned the Living Room fan to high (Ben watched it); `fan 0001 11 20` (off) returned ESP_OK.
-- Not yet done: build plan steps 6 and 7 (flash `hb_fan_matter`, re-pair, retests, Thread check).
+- Matter app flashed and re-paired with real device info (vendor carlsondev, model Harbor Breeze RF Bridge, serial HBRF-<MAC>). Brick test: every off was sent as off.
+- Resume removed (Ben, 2026-11-24): a slider flick to 100% from off sends the same lone PercentSetting 100 as Home's tile, and resume turned it into the last speed (seen: low, after a kick that looked like "off went to high"). Turning on now goes to whatever Home asked for; the tile turns on at high. This replaces the 2026-11-21 "resume the last speed" decision above.
+- Not yet done: build plan step 7 (Thread check over a day) and the STATUS.md retests.
 
 ## Wiring (DevKitM-1 silkscreen labels)
 
