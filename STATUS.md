@@ -77,7 +77,7 @@ Code review fixes (2026-11-22), not yet run on hardware:
 - Receive: GDO2 ISR on an IRAM ISR service, reading the pin with `gpio_ll_get_level`, so edges keep their timestamps during flash writes. RX is re-entered every 5 min when idle (SIDLE -> SRX recalibrates the synthesizer). Ring overflows are logged.
 - SPI: every CC1101 access takes a recursive lock (`cc1101_lock()`); a whole transmission holds it. MARCSTATE/RSSI are read until two reads agree (errata). `cc1101_set_frequency` rejects out-of-band values.
 - RMT: the symbol buffer is static, and a timed-out transmission resets the channel before leaving TX.
-- Pins live in `components/hb_rf/include/hb_board_pins.h` (unchanged values, still match `docs/wiring_perfboard.svg`).
+- Pins live in `components/hb_rf/include/hb_board_pins.h` (changed for the perfboard on 2026-11-23, see Wiring; `docs/wiring_perfboard.svg` matches).
 - Not changed on purpose: the 1-49/50-83/84-100 rounding (spec rounding would make Home's ~70% "two thirds" drag go to high), and "PercentSetting 100 while off = turn on" (Home's tile and "set to 100%" write the same thing, so they can't be told apart).
 - Retest on the fan: normal sends, kick from off, remote press, a reboot while running (Home should keep the speed), pulling the CC1101 3V3 briefly (log should show the reload and the next send work).
 
@@ -127,6 +127,15 @@ Follow-up: flashed `IOCFG0 = 0x2E` (CC1101 never drives GDO0; `regs` confirms 02
 
 Confirmed electrical: unplugging the GDO0 wire with the board still powered (no reset) brought `info` straight back to `0x00/0x14`, IDLE. The fault is at the GDO0 socket, not module damage or firmware. Insulate or solder GDO0 before reconnecting. TX with `IOCFG0 = 0x2E` is not yet verified.
 
+## Perfboard bring-up (2026-11-23)
+
+Soldered unit (DevKit board MAC ...f7:6e:5e), RF test app, new pins (see Wiring):
+- First power-up: no SPI response. `pinscan` (new RF test app command: edges plus pull-up/pull-down level on every free GPIO) showed all six wired GPIOs held low and no GDO0 clock: the module had no 3.3 V. The +3.3V wire had come off; reattached.
+- After that: `info` 0x00/0x14 at 303.9 MHz, `gdo2` OK, `selftest` 8/8, a send to DIP 0000 returned ESP_OK.
+- `rx 60` in the living room, Living Room remote: all 8 presses decoded (high, medium, low, off, twice), 381 valid frames, 0 invalid, 0 overflows. RSSI -70 to -81 dBm, background -102 dBm; a few dB below the breadboard's -60 to -74 from the seat (distance and spring orientation not recorded).
+- TX on the real fan: `fan 0001 10 20` turned the Living Room fan to high (Ben watched it); `fan 0001 11 20` (off) returned ESP_OK.
+- Not yet done: build plan steps 6 and 7 (flash `hb_fan_matter`, re-pair, retests, Thread check).
+
 ## Wiring (DevKitM-1 silkscreen labels)
 
 The board's left pin row is labeled J2 and the right row J4 (Espressif's guide calls them J1 and J3).
@@ -135,12 +144,14 @@ The board's left pin row is labeled J2 and the right row J4 (Espressif's guide c
 |---|---|---|
 | +3.3V | 3V3 | left |
 | GND | G | left |
-| CSN | 1 | left |
-| SO | 0 | left |
+| CSN | 22 | right |
+| SO | 1 | left |
 | SCK | 4 | left |
 | SI | 5 | left |
-| GDO0 | 10 | right |
-| GDO2 | 11 | right (wired; for receive later) |
+| GDO0 | 12 | right |
+| GDO2 | 11 | right |
+
+The soldered perfboard unit (2026-11-23) moved CSN from 1 to 22, SO from 0 to 1 and GDO0 from 10 to 12. The breadboard used CSN 1, SO 0, GDO0 10.
 
 The CC1101 module's header is 2.0 mm pitch. It's connected with DuPont jumpers that have their plastic housings removed. If `info` ever reads 0x00 or 0xFF, reseat those sockets first.
 
@@ -149,7 +160,7 @@ Use the USB-C port labeled **UART** (console and flashing), not the one labeled 
 ### Hardware notes (2026-11-21)
 
 - CC1101 module (Elecrow WRF11010R, no published drawing; measured): body 41.3 × 19.1 mm, coil side about 3.2 mm tall (crystal), spring about 22 mm. One row of 8 pins at 2.0 mm along the short end opposite the spring; black pin strip and long pins (about 7-9 mm) on the underside, short tips on the coil side. Printed pin order: **+3.3V, SI, SCK, SO, GDO2, GND, GDO0, CSN**. Wire by these labels.
-- ESP32-H2-DevKitM-1 (Espressif v1.2 dimension drawing): 25.40 × 48.26 mm, chip antenna sticks out 5.40 mm, header rows 22.86 mm apart (9 perfboard holes), 2.54 mm pitch, pin 1 (3V3 left, G right) 1.27 mm from the antenna end, both USB-C ports at the other end. Useful pins: J1 pin 1 3V3, 3 GPIO0, 4 GPIO1, 9 GPIO4, 10 GPIO5; J3 pin 1 G, 4 GPIO10, 5 GPIO11.
+- ESP32-H2-DevKitM-1 (Espressif v1.2 dimension drawing): 25.40 × 48.26 mm, chip antenna sticks out 5.40 mm, header rows 22.86 mm apart (9 perfboard holes), 2.54 mm pitch, pin 1 (3V3 left, G right) 1.27 mm from the antenna end, both USB-C ports at the other end. Useful pins: J1 pin 1 3V3, 3 GPIO0, 4 GPIO1, 9 GPIO4, 10 GPIO5; J3 pin 1 G, 4 GPIO10, 5 GPIO11, 7 GPIO12, 9 GPIO22.
 - Second board (ESP32-H2 MAC ...f7:6e:5e) with a second CC1101 on Ben's old perfboard adapter: the module is alive (a full ~135 kHz clock on GDO0 seen with `probe`), but the adapter's header order does not match the module (GDO0 came out on header pin 5) and the contact through the adapter and breadboard is intermittent. Do not use that adapter.
 - `probe` (RF test app) checks wiring without SPI: GDO0 clock (CC1101 power-up default), GDO2 level, and SO following CSN. Run it right after a power-up. Expect about 5,000 edges per 20 ms on a solid GDO0 connection.
 - Build plan ("sandwich", smallest): perfboard the DevKit's footprint (11 × 20 holes), two full 15-pin female socket strips 9 holes apart, CC1101 coil side up between them under the DevKit with its pin row through a slot cut in the perfboard (about 2 × 16-17 mm), held with hot glue; 8 short wires on the underside from module pins to socket tails; Kapton on top of the module. Clearance: DevKit underside about 11 mm up when plugged in, module stack about 6.7 mm. Side clearance only about 0.6 mm per side; measure the sockets. Pictures: `docs/wiring_perfboard.png`, `docs/perfboard_slot.png`; interactive 3D model is a claude.ai artifact (not in the repo).
