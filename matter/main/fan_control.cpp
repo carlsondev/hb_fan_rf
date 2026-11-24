@@ -27,6 +27,19 @@ static hbfan_speed_t s_last_on_saved = HBFAN_OFF;
 static bool s_resume_pending;                  // a "turn on" write arrived while off
 static bool s_settling;                        // settle_work is writing the rounded percent back
 
+static void show_speed(hbfan_speed_t speed);
+
+// Runs on the Matter thread right after a "turn on" was resolved to the last speed: shows that
+// speed at once, so Home doesn't display the 100% it wrote until the request settles (about 1 s
+// later). The kick-start on the RF side is never shown either way.
+static void show_resumed_work(intptr_t arg)
+{
+    hbfan_speed_t speed = (hbfan_speed_t)arg;
+    if (speed == s_target) {
+        show_speed(speed);
+    }
+}
+
 static hbfan_speed_t speed_from_mode(FanControl::FanModeEnum mode)
 {
     switch (mode) {
@@ -57,15 +70,17 @@ public:
             return;  // our own write-back of the rounded percent, not a new request
         }
         hbfan_speed_t want = speed_from_state(state.mode, state.percentSetting);
+        bool resumed = false;
         if (s_resume_pending) {
             s_resume_pending = false;
             if (s_target == HBFAN_OFF) {
-                hbfan_speed_t resumed = hbfan_resume_speed(want, s_last_on);
-                if (resumed != want) {
-                    ESP_LOGI(TAG, "turn on: resuming last speed %d", resumed);
-                    evlog_add(EV_RESUME, (uint8_t)resumed, 0);
+                hbfan_speed_t speed = hbfan_resume_speed(want, s_last_on);
+                if (speed != want) {
+                    ESP_LOGI(TAG, "turn on: resuming last speed %d", speed);
+                    evlog_add(EV_RESUME, (uint8_t)speed, 0);
+                    resumed = true;
                 }
-                want = resumed;
+                want = speed;
             }
         }
         ESP_LOGI(TAG, "drive state: mode %d, percent %d -> target %d", (int)state.mode,
@@ -82,7 +97,14 @@ public:
         // it is set to 33/66/100, so it always changes at that point. Apple Home only redrew the
         // slider when PercentCurrent changed: without this, a drag that stayed in the same speed
         // band (e.g. low to 14%) left the slider at 14%.
-        if (!state.percentSetting.IsNull()) {
+        if (resumed) {
+            // Home wrote 100% (or High) to turn the fan on; show the resumed speed instead. The
+            // cluster can't be written from inside this callback, so it runs right after.
+            CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(show_resumed_work, (intptr_t)want);
+            if (err != CHIP_NO_ERROR) {
+                ESP_LOGE(TAG, "failed to schedule the resumed-speed display: %" CHIP_ERROR_FORMAT, err.Format());
+            }
+        } else if (!state.percentSetting.IsNull()) {
             FanControlCluster *cluster = FanControl::FindClusterOnEndpoint(s_endpoint_id);
             if (cluster != nullptr) {
                 cluster->SetPercentCurrent(state.percentSetting.Value());
