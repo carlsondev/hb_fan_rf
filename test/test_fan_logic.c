@@ -33,13 +33,6 @@ int main(void)
         check(hbfan_speed_from_percent(hbfan_percent_for_speed((hbfan_speed_t)s)) == (hbfan_speed_t)s, what);
     }
 
-    // Resume last speed when turned on as High.
-    check(hbfan_resume_speed(HBFAN_HIGH, HBFAN_MED) == HBFAN_MED, "on (High) after medium -> medium");
-    check(hbfan_resume_speed(HBFAN_HIGH, HBFAN_LOW) == HBFAN_LOW, "on (High) after low -> low");
-    check(hbfan_resume_speed(HBFAN_HIGH, HBFAN_HIGH) == HBFAN_HIGH, "on (High) after high -> high");
-    check(hbfan_resume_speed(HBFAN_HIGH, HBFAN_OFF) == HBFAN_HIGH, "on (High), nothing saved -> high");
-    check(hbfan_resume_speed(HBFAN_LOW, HBFAN_MED) == HBFAN_LOW, "explicit low is not overridden");
-
     // Kick-start only from off to low or medium.
     check(hbfan_needs_kick(HBFAN_OFF, HBFAN_LOW), "off -> low kicks");
     check(hbfan_needs_kick(HBFAN_OFF, HBFAN_MED), "off -> medium kicks");

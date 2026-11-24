@@ -4,7 +4,7 @@
 // fan_control.cpp maps Matter writes to a speed (resuming the last speed on "turn on"),
 // fan_rf.c debounces and transmits it through the CC1101 (with a high kick-start from off) and,
 // between sends, listens on GDO2 for the fan's own remote so Home follows it (no re-send),
-// and the DIP code and resume speed live in NVS (hbfan_config.cpp). See STATUS.md.
+// and the DIP code and last speeds live in NVS (hbfan_config.cpp). See STATUS.md.
 //
 // Console: `matter esp hbfan [dip <dddd> | log [n|all] | log clear | now]`, `matter device factoryreset`,
 // `matter onboardingcodes ble`. Events are kept across reboots in the evlog partition (evlog.c).
@@ -141,7 +141,6 @@ static esp_err_t app_attribute_update_cb(attribute::callback_type_t type, uint16
                 attribute_id == FanControl::Attributes::SpeedSetting::Id) {
                 evlog_add(EV_ATTR_WRITE, (uint8_t)attribute_id, val->val.u8);
             }
-            fan_control_on_pre_update(attribute_id, val);
         }
         // u8 covers every Fan Control attribute we expose; 255 means null for the nullable ones.
         ESP_LOGI(TAG, "%s %s (0x%04" PRIx32 ") = %u (val type %d)", type == PRE_UPDATE ? "PRE " : "POST",
