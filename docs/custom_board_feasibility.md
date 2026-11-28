@@ -108,7 +108,7 @@ Design notes:
 
 Keep it in firmware. The 4-bit address is already an NVS setting (`hbfan_config.cpp`, key `dip`, set from the console), and the RX path already decodes the address out of every remote frame (`hb_frame_parse`). That makes a "learn" mode nearly free: hold BOOT, press any button on that fan's remote, and the bridge stores the address it just heard. No laptop, no matching switch positions by eye, and it can't drift from the remote's setting.
 
-A hardware DIP would cost 4 GPIOs (the H2 MINI has few spare once SPI, GDOs, LED, BOOT and USB are taken) and creates two sources of truth with NVS. If a physical fallback is wanted anyway, put an unpopulated 4-position DIP footprint on GPIOs 12, 13, 14 and 22 with internal pull-ups, read only when NVS has no address. Default build: not populated.
+A hardware DIP would cost 4 GPIOs and creates two sources of truth with NVS, so rev A (`hw/`) has none; those GPIOs went to the status LEDs instead.
 
 ## Certification
 
@@ -142,6 +142,10 @@ Ballpark: $100 to 180 for 5 to 10 assembled boards with shipping and antennas. T
 - CC1101 match at 304 MHz: follow TI's 315 MHz values exactly and check with a quick conducted measurement (or Flipper/SDR RSSI comparisons against the perfboard unit). The 315 MHz match covers 303.9 MHz.
 - JLC stock of the H2 module and CC1101 at order time; check both before finalising.
 - First spin RF layout: plan on one spin of 5 boards before the 10-unit run.
+
+## Status
+
+Rev A is designed: see `hw/README.md` (KiCad project, JLC BOM/CPL/Gerbers). It follows this plan except that the WS2812 is replaced by three discrete LEDs on GPIO12/13/22.
 
 ## Recommendation
 
