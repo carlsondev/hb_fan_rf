@@ -1,6 +1,7 @@
 """Write JLCPCB fabrication outputs: Gerbers + drill (zip), BOM and CPL CSVs.
 Run with KiCad's python: /usr/bin/python3 export_jlc.py OUTDIR"""
 import csv
+import math
 import os
 import subprocess
 import sys
@@ -20,6 +21,10 @@ LAYERS = "F.Cu,B.Cu,F.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 # Checked in JLC's placement preview (Nov 2026): KiCad's SOT-23-5/6 have pins 1-3 in a column
 # on the left; JLC's models have them in a row along the bottom, so they need -90 degrees.
 ROT_OFFSET = {"SOT-23-5": 270, "SOT-23-6": 270}
+# JLC centres its part model on the CPL point, so the CPL needs the body centre, not the footprint
+# origin. The MINI-1U footprint keeps the MINI-1's origin (centre of the 16.6 mm body with antenna);
+# the 12.5 mm 1U body spans y -4.2..8.3, so its centre is 2.05 mm toward the pads (KiCad +y).
+CENTER_OFFSET = {"ESP32-H2-MINI-1U": (0.0, 2.05)}
 
 
 def main(out):
@@ -50,6 +55,12 @@ def main(out):
         pos = fp.GetPosition()
         x = pcbnew.ToMM(pos.x - origin.x)
         y = -pcbnew.ToMM(pos.y - origin.y)
+        if fpname in CENTER_OFFSET:
+            # footprint-local offset (KiCad axes, y down) rotated by the footprint orientation
+            dx, dy = CENTER_OFFSET[fpname]
+            a = math.radians(fp.GetOrientationDegrees())
+            x += dx * math.cos(a) + dy * math.sin(a)
+            y -= -dx * math.sin(a) + dy * math.cos(a)
         cpl.append([ref, f"{x:.3f}mm", f"{y:.3f}mm", "Top" if fp.GetLayer() == pcbnew.F_Cu else "Bottom",
                     f"{(fp.GetOrientationDegrees() + ROT_OFFSET.get(fpname, 0)) % 360:.0f}"])
     with open(os.path.join(out, "hb_bridge_bom.csv"), "w", newline="") as f:
