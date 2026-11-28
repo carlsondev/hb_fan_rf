@@ -6,6 +6,8 @@ A 40 x 44 mm, 2-layer board: ESP32-H2-MINI-1-H4S + CC1101 (303.9 MHz OOK) + USB-
 
 Schematic: [hb_bridge_schematic.pdf](hb_bridge_schematic.pdf).
 
+3D renders (approximate part models): [angled](../docs/renders/fan_bridge_v1.0_bare.png), [top](../docs/renders/fan_bridge_v1.0_top.png), [low](../docs/renders/fan_bridge_v1.0_low.png), [with antenna](../docs/renders/fan_bridge_v1.0_whip.png).
+
 ## Layout of this folder
 
 | Path | What |
