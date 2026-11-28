@@ -29,7 +29,7 @@ LCSC = {
     "C_220pF": ("C39122", True),  # FH 0402CG221J500NT, C0G 0402 (C1603 is 0603 X7R)
     "L_33nH": ("C86062", True),   # Murata LQG15HS33NJ02D, the series TI's BOM specifies
     "L_18nH": ("C86060", True),   # Murata LQG15HS18NJ02D
-    "ESP32-H2-MINI-1-N4": ("C18203134", True),
+    "ESP32-H2-MINI-1U-H4S": ("C49450282", True),  # u.FL antenna; the PCB-antenna -N4 is out of stock (PCN20250104)
     "CC1101RGPR": ("C29953", True),
     "X322526MOB4SI": ("C70586", True),  # 26 MHz, 12 pF, 10 ppm, 3225
     "TYPE-C-31-M-12": ("C165948", True),
@@ -81,7 +81,7 @@ u1.update({
 })
 for n in [4, 5, 6, 7, 13, 17, 25, 28, 29, 32, 33, 34, 35]:
     u1[str(n)] = None
-part("U1", "hb:ESP32-H2-MINI-1", "ESP32-H2-MINI-1-N4", "hb:ESP32-H2-MINI-1", "ESP32-H2-MINI-1-N4", u1)
+part("U1", "hb:ESP32-H2-MINI-1", "ESP32-H2-MINI-1U-H4S", "hb:ESP32-H2-MINI-1U", "ESP32-H2-MINI-1U-H4S", u1)
 part("C4", "Device:C", "10uF", C0603, "C_10uF_0603", {"1": "+3V3", "2": "GND"})
 part("C5", "Device:C", "100nF", C0402, "C_100nF", {"1": "+3V3", "2": "GND"})
 part("R3", "Device:R", "10k", R0402, "R_10k", {"1": "+3V3", "2": "EN"})
