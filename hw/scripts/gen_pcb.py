@@ -142,12 +142,12 @@ def main(out):
     z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
     ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu); z.SetLayerSet(ls)
     ol = z.Outline(); ol.NewOutline()
-    for px, py in [(0, 0), (16.6, 0), (16.6, 5.6), (0, 5.6)]:
+    for px, py in [(0, 0), (21, 0), (21, 5.6), (0, 5.6)]:
         ol.Append(mm(px), mm(py))
     b.Add(z)
     # stitching vias for GND around the board and the RF section
-    stitch = [(x, 1.0) for x in (19, 22, 25, 28, 31, 34, 37)] + [(39.0, y) for y in (7, 10, 17, 20, 23, 26, 29, 32, 36)] + \
-             [(x, 22.0) for x in (20, 23, 26, 29, 32, 35)] + [(31.2, 10.8), (33.0, 11.4), (35.4, 11.4), (34.0, 16.6), (37.4, 16.0), (31.6, 18.0),
+    stitch = [(x, 1.0) for x in (22, 25, 28, 31, 34, 37)] + [(39.0, y) for y in (7, 9, 17, 20, 23, 26, 29, 32, 36)] + \
+             [(x, 22.0) for x in (20, 23, 26, 29, 32, 35)] + [(31.2, 10.8), (33.0, 11.4), (35.4, 11.4), (34.0, 16.6), (37.4, 17.2), (31.6, 18.0),
               (1.0, 24.0), (1.0, 34.0), (9.0, 38.0), (19.0, 26.0)]
     for sx, sy in stitch:
         v = pcbnew.PCB_VIA(b)

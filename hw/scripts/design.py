@@ -19,6 +19,7 @@ LCSC = {
     "R_5.1k": ("C25905", True),
     "R_10k": ("C25744", True),
     "R_1k": ("C11702", True),
+    "R_330": ("C25104", True),
     "R_56k_1%": ("C25796", True),
     "C_100nF": ("C1525", True),
     "C_1uF": ("C52923", True),
@@ -91,7 +92,9 @@ part("R4", "Device:R", "10k", R0402, "R_10k", {"1": "+3V3", "2": "BOOT"})
 part("SW2", "hb:SW_Tact4", "BOOT", "hb:SW_TS-1187A", "TS-1187A-B-A-B", {"1": "BOOT", "3": "GND", "2": None, "4": None})
 part("R5", "Device:R", "10k", R0402, "R_10k", {"1": "+3V3", "2": "GPIO8"})  # strap: GPIO8=1 for download boot
 for col, gpio_net, n in (("R", "LED_R", 6), ("G", "LED_G", 7), ("B", "LED_B", 8)):
-    part(f"R{n}", "Device:R", "1k", R0402, "R_1k", {"1": gpio_net, "2": f"{gpio_net}_A"})
+    # red Vf ~2 V: 1k; green/blue Vf ~3 V leave only ~0.3 V of headroom, so 330R
+    rv = "1k" if col == "R" else "330"
+    part(f"R{n}", "Device:R", rv, R0402, f"R_{rv}", {"1": gpio_net, "2": f"{gpio_net}_A"})
     part(f"D{n - 5}", "Device:LED", {"R": "red", "G": "green", "B": "blue"}[col], LED0603, f"LED_{col}",
          {"2": f"{gpio_net}_A", "1": "GND"})
 part("TP1", "Connector:TestPoint", "U0TXD", "TestPoint:TestPoint_Pad_1.0x1.0mm", None, {"1": "U0TXD"})

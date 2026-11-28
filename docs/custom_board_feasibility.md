@@ -145,8 +145,14 @@ Ballpark: $100 to 180 for 5 to 10 assembled boards with shipping and antennas. T
 
 ## Status
 
-Rev A is designed: see `hw/README.md` (KiCad project, JLC BOM/CPL/Gerbers). It follows this plan except that the WS2812 is replaced by three discrete LEDs on GPIO12/13/22, and the module is the ESP32-H2-MINI-1-H4S (C47967030), which replaces the end-of-life MINI-1-N4 on the same footprint.
+The board (Fan Bridge v1.0) is designed: see `hw/README.md` (KiCad 7 project, JLC BOM/CPL/Gerbers). The sections above are the original plan; where the built design differs, `hw/README.md` wins. The differences:
+
+- Module: ESP32-H2-MINI-1-H4S (C47967030), which replaces the end-of-life MINI-1-N4 (C18203134) on the same footprint (Espressif PCN20250104).
+- LEDs: three discrete LEDs on GPIO12/13/22 instead of the WS2812.
+- Sub-GHz connector: edge-launch SMA (BWSMA-KE-P001, C496550) on the right edge, so the board needs JLC Standard PCBA. No u.FL or helical footprint. The RF traces are a few mm long, so they are treated as lumped, not as 50 Ohm CPW.
+- Size and edges: 40 x 44 mm, 2 layers. USB-C is on the bottom edge and the SMA on the right edge, not opposite edges.
+- Tooling: KiCad 7, not 8.
 
 ## Recommendation
 
-Go with architecture A. Next step is a KiCad 8 project under `hw/` (schematic, 2-layer layout, JLC BOM and CPL using LCSC part numbers), with the pin map checked against `hb_board_pins.h`. Then a JLC quote for 5 assembled boards for Ben to approve or not.
+Go with architecture A. Next step is a KiCad project under `hw/` (schematic, 2-layer layout, JLC BOM and CPL using LCSC part numbers), with the pin map checked against `hb_board_pins.h`. Then a JLC quote for 5 assembled boards for Ben to approve or not.

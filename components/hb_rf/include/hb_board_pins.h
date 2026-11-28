@@ -1,4 +1,5 @@
-// ESP32-H2-DevKitM-1 to CC1101 wiring, shared by the RF test app and the Matter app.
+// ESP32-H2 to CC1101 wiring, shared by the RF test app and the Matter app.
+// The same pins are used on the DevKitM-1 perfboard and the Fan Bridge v1.0 board (hw/, design.check() asserts it).
 // Matches STATUS.md "Wiring" and docs/wiring_perfboard.svg. If you change a pin, update both.
 // Avoid GPIO 2, 3, 8, 9, 25 (strapping, LED, BOOT), 23/24 (console UART), 26/27 (USB).
 #pragma once

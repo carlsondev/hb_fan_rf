@@ -7574,7 +7574,7 @@
         )
       )
     )
-    (property "Value" "1k"
+    (property "Value" "330"
       (at 55.00 140.00 0)
       (effects
         (font
@@ -7598,7 +7598,7 @@
         ) hide
       )
     )
-    (property "LCSC" "C11702"
+    (property "LCSC" "C25104"
       (at 55 140 0)
       (effects
         (font
@@ -7784,7 +7784,7 @@
         )
       )
     )
-    (property "Value" "1k"
+    (property "Value" "330"
       (at 70.00 140.00 0)
       (effects
         (font
@@ -7808,7 +7808,7 @@
         ) hide
       )
     )
-    (property "LCSC" "C11702"
+    (property "LCSC" "C25104"
       (at 70 140 0)
       (effects
         (font
