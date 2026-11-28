@@ -16,17 +16,17 @@ LED0603 = "LED_SMD:LED_0603_1608Metric"
 # value -> (LCSC, verified?)  "verified" means the LCSC number was confirmed against LCSC/JLC
 # listings while designing; the rest are JLC basic-library numbers to confirm in JLC's BOM tool.
 LCSC = {
-    "R_5.1k": ("C25905", False),
-    "R_10k": ("C25744", False),
-    "R_1k": ("C11702", False),
-    "R_56k_1%": ("C25796", False),
+    "R_5.1k": ("C25905", True),
+    "R_10k": ("C25744", True),
+    "R_1k": ("C11702", True),
+    "R_56k_1%": ("C25796", True),
     "C_100nF": ("C1525", True),
     "C_1uF": ("C52923", True),
-    "C_10uF_0603": ("C19702", False),
-    "C_6.8pF": ("C1556", False),
-    "C_12pF": ("C1547", False),
-    "C_18pF": ("C1549", False),
-    "C_220pF": ("C1603", False),
+    "C_10uF_0603": ("C19702", True),
+    "C_6.8pF": ("C1576", True),  # FH 0402CG6R8C500NT, C0G (C1556 is 25 pF)
+    "C_12pF": ("C1547", True),
+    "C_18pF": ("C1549", True),
+    "C_220pF": ("C39122", True),  # FH 0402CG221J500NT, C0G 0402 (C1603 is 0603 X7R)
     "L_33nH": ("C86062", True),   # Murata LQG15HS33NJ02D, the series TI's BOM specifies
     "L_18nH": ("C86060", True),   # Murata LQG15HS18NJ02D
     "ESP32-H2-MINI-1-N4": ("C18203134", True),
@@ -38,7 +38,7 @@ LCSC = {
     "TS-1187A-B-A-B": ("C318884", True),
     "U.FL-R-SMT-1(10)": ("C88373", True),
     "LED_R": ("C2286", True),
-    "LED_G": ("C72043", False),
+    "LED_G": ("C12624", True),  # KT-0603G (C72043 out of stock)
     "LED_B": ("C2288", True),
 }
 

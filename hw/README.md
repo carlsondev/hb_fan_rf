@@ -49,5 +49,5 @@ DRC on the routed board: 0 unconnected, 0 clearance errors. The remaining items 
 
 ## Before ordering
 
-- In JLC's BOM step, confirm the LCSC numbers that design.py marks unverified (small passives and the green LED) resolve to the right value and package, and that every part is in stock.
+- JLC's BOM matcher has confirmed every LCSC number (Nov 28). Three were fixed after that check: 6.8 pF (C1556 was 25 pF), 220 pF (C1603 was 0603 X7R) and the green LED (C72043 out of stock).
 - In JLC's placement preview, check rotations of U1, U2, U3, U4, J1, J2, Y1 and the LEDs; KiCad and JLC disagree on some footprint zero orientations.
