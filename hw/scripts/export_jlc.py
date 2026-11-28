@@ -16,6 +16,10 @@ from gen_pcb import KDIR  # noqa: E402
 
 PCB = os.path.join(KDIR, "hb_bridge.kicad_pcb")
 LAYERS = "F.Cu,B.Cu,F.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
+# JLC's part models use a different zero orientation than KiCad for these footprints.
+# Checked in JLC's placement preview (Nov 2026): KiCad's SOT-23-5/6 have pins 1-3 in a column
+# on the left; JLC's models have them in a row along the bottom, so they need -90 degrees.
+ROT_OFFSET = {"SOT-23-5": 270, "SOT-23-6": 270}
 
 
 def main(out):
@@ -47,7 +51,7 @@ def main(out):
         x = pcbnew.ToMM(pos.x - origin.x)
         y = -pcbnew.ToMM(pos.y - origin.y)
         cpl.append([ref, f"{x:.3f}mm", f"{y:.3f}mm", "Top" if fp.GetLayer() == pcbnew.F_Cu else "Bottom",
-                    f"{fp.GetOrientationDegrees() % 360:.0f}"])
+                    f"{(fp.GetOrientationDegrees() + ROT_OFFSET.get(fpname, 0)) % 360:.0f}"])
     with open(os.path.join(out, "hb_bridge_bom.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
