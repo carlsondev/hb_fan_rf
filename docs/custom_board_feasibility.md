@@ -145,7 +145,7 @@ Ballpark: $100 to 180 for 5 to 10 assembled boards with shipping and antennas. T
 
 ## Status
 
-Rev A is designed: see `hw/README.md` (KiCad project, JLC BOM/CPL/Gerbers). It follows this plan with two changes: the WS2812 is replaced by three discrete LEDs on GPIO12/13/22, and the module is the u.FL ESP32-H2-MINI-1U-H4S because the MINI-1-N4 is end of life and out of stock at JLC (Nov 2026). The 2.4 GHz antenna is now an external part that plugs into the module.
+Rev A is designed: see `hw/README.md` (KiCad project, JLC BOM/CPL/Gerbers). It follows this plan except that the WS2812 is replaced by three discrete LEDs on GPIO12/13/22, and the module is the ESP32-H2-MINI-1-H4S (C47967030), which replaces the end-of-life MINI-1-N4 on the same footprint.
 
 ## Recommendation
 

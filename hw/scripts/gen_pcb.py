@@ -136,6 +136,15 @@ def main(out):
         z.SetThermalReliefGap(mm(0.25)); z.SetThermalReliefSpokeWidth(mm(0.3))
         z.SetAssignedPriority(0)
         b.Add(z)
+    # Board-level keepout continuing the module's antenna keepout to the board edges (left/top), all copper
+    z = pcbnew.ZONE(b)
+    z.SetIsRuleArea(True); z.SetDoNotAllowCopperPour(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+    ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu); z.SetLayerSet(ls)
+    ol = z.Outline(); ol.NewOutline()
+    for px, py in [(0, 0), (16.6, 0), (16.6, 5.6), (0, 5.6)]:
+        ol.Append(mm(px), mm(py))
+    b.Add(z)
     # stitching vias for GND around the board and the RF section
     stitch = [(x, 1.0) for x in (19, 22, 25, 28, 31, 34, 37)] + [(39.0, y) for y in (7, 10, 17, 20, 23, 26, 29, 32, 36)] + \
              [(x, 22.0) for x in (20, 23, 26, 29, 32, 35)] + [(31.2, 10.8), (33.0, 11.4), (35.4, 11.4), (34.0, 16.6), (37.4, 16.0), (31.6, 18.0),
@@ -164,11 +173,6 @@ def main(out):
     t2.SetPosition(pcbnew.VECTOR2I(mm(36.5), mm(17.8)))
     t2.SetLayer(pcbnew.F_SilkS); t2.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t2.SetTextThickness(mm(0.12))
     b.Add(t2)
-    t3 = pcbnew.PCB_TEXT(b)
-    t3.SetText("2.4 GHz ANT on module")
-    t3.SetPosition(pcbnew.VECTOR2I(mm(9.0), mm(1.2)))
-    t3.SetLayer(pcbnew.F_SilkS); t3.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t3.SetTextThickness(mm(0.12))
-    b.Add(t3)
     pcbnew.SaveBoard(out, b)
 
 
