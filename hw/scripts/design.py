@@ -36,7 +36,7 @@ LCSC = {
     "USBLC6-2SC6": ("C7519", True),
     "AP2112K-3.3TRG1": ("C51118", True),
     "TS-1187A-B-A-B": ("C318884", True),
-    "U.FL-R-SMT-1(10)": ("C88373", True),
+    "BWSMA-KE-P001": ("C496550", True),  # edge-launch SMA; JLC places it in Standard PCBA only
     "LED_R": ("C2286", True),
     "LED_G": ("C12624", True),  # KT-0603G (C72043 out of stock)
     "LED_B": ("C2288", True),
@@ -127,7 +127,7 @@ part("C122", "Device:C", "12pF", C0402, "C_12pF", {"1": "LPF1", "2": "GND"})
 part("L123", "Device:L", "33nH", L0402, "L_33nH", {"1": "LPF1", "2": "LPF2"})
 part("C123", "Device:C", "6.8pF", C0402, "C_6.8pF", {"1": "LPF2", "2": "GND"})
 part("C125", "Device:C", "220pF", C0402, "C_220pF", {"1": "LPF2", "2": "ANT"})
-part("J2", "Connector:Conn_Coaxial", "U.FL", "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical", "U.FL-R-SMT-1(10)",
+part("J2", "Connector:Conn_Coaxial", "SMA", "hb:SMA_Edge_BWSMA-KE-P001", "BWSMA-KE-P001",
      {"1": "ANT", "2": "GND"})
 
 part("H1", "Mechanical:MountingHole", "M2.5", "MountingHole:MountingHole_2.7mm_M2.5", None, {})

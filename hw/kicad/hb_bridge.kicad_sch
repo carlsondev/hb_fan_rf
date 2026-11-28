@@ -11027,7 +11027,7 @@
         )
       )
     )
-    (property "Value" "U.FL"
+    (property "Value" "SMA"
       (at 397.92 200.00 0)
       (effects
         (font
@@ -11035,7 +11035,7 @@
         )
       )
     )
-    (property "Footprint" "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical"
+    (property "Footprint" "hb:SMA_Edge_BWSMA-KE-P001"
       (at 395 200 0)
       (effects
         (font
@@ -11051,7 +11051,7 @@
         ) hide
       )
     )
-    (property "LCSC" "C88373"
+    (property "LCSC" "C496550"
       (at 395 200 0)
       (effects
         (font

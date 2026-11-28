@@ -24,7 +24,9 @@ ROT_OFFSET = {"SOT-23-5": 270, "SOT-23-6": 270}
 # JLC centres its part model on the CPL point, so the CPL needs the body centre, not the footprint
 # origin. The MINI-1U footprint keeps the MINI-1's origin (centre of the 16.6 mm body with antenna);
 # the 12.5 mm 1U body spans y -4.2..8.3, so its centre is 2.05 mm toward the pads (KiCad +y).
-CENTER_OFFSET = {"ESP32-H2-MINI-1U": (0.0, 2.05)}
+CENTER_OFFSET = {"ESP32-H2-MINI-1U": (0.0, 2.05),
+                 # our SMA footprint's origin is the board edge; JLC's model is centred on the pad rows
+                 "SMA_Edge_BWSMA-KE-P001": (-2.05, 0.0)}
 
 
 def main(out):
