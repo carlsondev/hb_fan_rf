@@ -24,10 +24,6 @@ hbfan_speed_t hbfan_speed_from_percent(uint8_t percent);
 // The percent reported back for a speed: 0, 33, 66 or 100.
 uint8_t hbfan_percent_for_speed(hbfan_speed_t speed);
 
-// Speed to use when a controller asks for `requested` while the fan is off.
-// "On" arrives as High (Apple Home's tile), so High resumes the last non-off speed.
-hbfan_speed_t hbfan_resume_speed(hbfan_speed_t requested, hbfan_speed_t last_on);
-
 // True when going from `sent` to `target` needs the high kick-start first
 // (starting from off at low or medium).
 bool hbfan_needs_kick(hbfan_speed_t sent, hbfan_speed_t target);

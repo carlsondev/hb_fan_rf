@@ -22,9 +22,8 @@ static const char *TAG = "fan_ctl";
 // scheduled work all run there).
 static uint16_t s_endpoint_id;
 static hbfan_speed_t s_target = HBFAN_OFF;     // what the fan should be doing now
-static hbfan_speed_t s_last_on = HBFAN_HIGH;   // last non-off speed, for resume
+static hbfan_speed_t s_last_on = HBFAN_HIGH;   // last non-off speed (saved and logged only)
 static hbfan_speed_t s_last_on_saved = HBFAN_OFF;
-static bool s_resume_pending;                  // a "turn on" write arrived while off
 static bool s_settling;                        // settle_work is writing the rounded percent back
 
 static hbfan_speed_t speed_from_mode(FanControl::FanModeEnum mode)
@@ -57,17 +56,6 @@ public:
             return;  // our own write-back of the rounded percent, not a new request
         }
         hbfan_speed_t want = speed_from_state(state.mode, state.percentSetting);
-        if (s_resume_pending) {
-            s_resume_pending = false;
-            if (s_target == HBFAN_OFF) {
-                hbfan_speed_t resumed = hbfan_resume_speed(want, s_last_on);
-                if (resumed != want) {
-                    ESP_LOGI(TAG, "turn on: resuming last speed %d", resumed);
-                    evlog_add(EV_RESUME, (uint8_t)resumed, 0);
-                }
-                want = resumed;
-            }
-        }
         ESP_LOGI(TAG, "drive state: mode %d, percent %d -> target %d", (int)state.mode,
                  state.percentSetting.IsNull() ? -1 : state.percentSetting.Value(), want);
         evlog_add(EV_DRIVE, (uint8_t)want,
@@ -113,7 +101,7 @@ static void show_speed(hbfan_speed_t speed)
 }
 
 // Runs on the Matter thread once the RF task has settled on a target: reports the rounded
-// speed back (so Home's slider shows 33/66/100) and saves the resume speed.
+// speed back (so Home's slider shows 33/66/100) and saves the last non-off speed.
 static void settle_work(intptr_t arg)
 {
     hbfan_speed_t settled = (hbfan_speed_t)arg;
@@ -138,7 +126,6 @@ static void report_work(intptr_t arg)
 {
     hbfan_speed_t speed = (hbfan_speed_t)arg;
     s_target = speed;
-    s_resume_pending = false;
     if (speed != HBFAN_OFF) {
         s_last_on = speed;
     }
@@ -167,22 +154,6 @@ static void on_rf_settled(hbfan_speed_t target)
     CHIP_ERROR err = chip::DeviceLayer::PlatformMgr().ScheduleWork(settle_work, (intptr_t)target);
     if (err != CHIP_NO_ERROR) {
         ESP_LOGE(TAG, "failed to schedule state report: %" CHIP_ERROR_FORMAT, err.Format());
-    }
-}
-
-void fan_control_on_pre_update(uint32_t attribute_id, const esp_matter_attr_val_t *val)
-{
-    if (s_target != HBFAN_OFF) {
-        return;
-    }
-    // Apple Home's tile turns the fan on with FanMode High when PercentSetting is non-zero, and
-    // with PercentSetting 100 when it is 0 (which it is after Off). A slider drag from off sends
-    // small values first, so a direct jump to 100 is treated as "turn on" too.
-    uint8_t v = val->val.u8;
-    if ((attribute_id == FanControl::Attributes::FanMode::Id &&
-         (v == (uint8_t)FanControl::FanModeEnum::kHigh || v == (uint8_t)FanControl::FanModeEnum::kOn)) ||
-        (attribute_id == FanControl::Attributes::PercentSetting::Id && v == 100)) {
-        s_resume_pending = true;
     }
 }
 

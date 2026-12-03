@@ -18,6 +18,13 @@ CONFIG_PARTITION_TABLE_OFFSET=0xC000
 # Enable chip shell
 CONFIG_ENABLE_CHIP_SHELL=y
 
+# Device info shown in Apple Home (vendor/product names in main/hb_project_config.h).
+# VID/PID stay at the test values: they must match the example attestation certificate.
+CONFIG_CHIP_PROJECT_CONFIG="main/hb_project_config.h"
+CONFIG_DEFAULT_DEVICE_HARDWARE_VERSION=1
+# Fallback only; app_main stores HBRF-<MAC> as the serial number on first boot.
+CONFIG_USE_TEST_SERIAL_NUMBER="HBRF-UNSET"
+
 CONFIG_ENABLE_WIFI_AP=n
 
 #enable lwIP route hooks

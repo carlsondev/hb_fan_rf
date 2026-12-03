@@ -4,7 +4,7 @@
 // fan_control.cpp maps Matter writes to a speed (resuming the last speed on "turn on"),
 // fan_rf.c debounces and transmits it through the CC1101 (with a high kick-start from off) and,
 // between sends, listens on GDO2 for the fan's own remote so Home follows it (no re-send),
-// and the DIP code and resume speed live in NVS (hbfan_config.cpp). See STATUS.md.
+// and the DIP code and last speeds live in NVS (hbfan_config.cpp). See STATUS.md.
 //
 // Console: `matter esp hbfan [dip <dddd> | log [n|all] | log clear | now]`, `matter device factoryreset`,
 // `matter onboardingcodes ble`. Events are kept across reboots in the evlog partition (evlog.c).
@@ -14,6 +14,7 @@
 
 #include <esp_err.h>
 #include <esp_log.h>
+#include <esp_mac.h>
 #include <esp_system.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -33,6 +34,7 @@
 #include <app/server/CommissioningWindowManager.h>
 #include <app/server/Server.h>
 #include <platform/CHIPDeviceLayer.h>
+#include <platform/ESP32/ESP32Config.h>
 
 #include "evlog.h"
 #include "fan_control.h"
@@ -139,7 +141,6 @@ static esp_err_t app_attribute_update_cb(attribute::callback_type_t type, uint16
                 attribute_id == FanControl::Attributes::SpeedSetting::Id) {
                 evlog_add(EV_ATTR_WRITE, (uint8_t)attribute_id, val->val.u8);
             }
-            fan_control_on_pre_update(attribute_id, val);
         }
         // u8 covers every Fan Control attribute we expose; 255 means null for the nullable ones.
         ESP_LOGI(TAG, "%s %s (0x%04" PRIx32 ") = %u (val type %d)", type == PRE_UPDATE ? "PRE " : "POST",
@@ -180,6 +181,30 @@ static void button_init(void)
     app_reset_button_register(handle);
 }
 
+// Stores a per-board serial number (HBRF- plus the last 3 bytes of the base MAC) in the
+// chip-factory NVS namespace, where the Basic Information cluster reads SerialNumber from.
+// One firmware image serves all three boards, so the serial can't be a build-time constant.
+static void ensure_serial_number()
+{
+    using chip::DeviceLayer::Internal::ESP32Config;
+    if (ESP32Config::ConfigValueExists(ESP32Config::kConfigKey_SerialNum)) {
+        return;
+    }
+    uint8_t mac[6] = {};
+    if (esp_read_mac(mac, ESP_MAC_BASE) != ESP_OK) {
+        ESP_LOGW(TAG, "could not read the MAC; serial number stays at the fallback");
+        return;
+    }
+    char serial[16];
+    snprintf(serial, sizeof(serial), "HBRF-%02X%02X%02X", mac[3], mac[4], mac[5]);
+    CHIP_ERROR err = ESP32Config::WriteConfigValueStr(ESP32Config::kConfigKey_SerialNum, serial);
+    if (err == CHIP_NO_ERROR) {
+        ESP_LOGI(TAG, "serial number set to %s", serial);
+    } else {
+        ESP_LOGW(TAG, "could not store the serial number: %" CHIP_ERROR_FORMAT, err.Format());
+    }
+}
+
 extern "C" void app_main()
 {
     esp_err_t nvs_err = nvs_flash_init();
@@ -198,6 +223,8 @@ extern "C" void app_main()
     evlog_init();
     if (nvs_err != ESP_OK) {
         evlog_add(EV_NVS_ERROR, 0, (uint32_t)nvs_err);
+    } else {
+        ensure_serial_number();
     }
     button_init();
 

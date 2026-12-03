@@ -10,9 +10,9 @@ ESP32-H2 + CC1101 test app that replays and builds Harbor Breeze (Rhine 7098T) f
 | GND | GND |
 | SCK | 4 |
 | MOSI (SI) | 5 |
-| MISO (SO) | 0 |
-| CSN | 1 |
-| GDO0 | 10 |
+| MISO (SO) | 1 |
+| CSN | 22 |
+| GDO0 | 12 |
 | GDO2 | 11 (receive: `rx` command, and the Matter app follows the remote) |
 
 These pins are set in `components/hb_rf/include/hb_board_pins.h`, shared by this app and the Matter app. Change them there if your header labels differ, and keep `docs/wiring_perfboard.svg` in step. Avoid GPIO 2, 3, 8, 9, 25, 23/24 and 26/27.
