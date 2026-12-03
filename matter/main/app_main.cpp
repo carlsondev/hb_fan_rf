@@ -1,10 +1,10 @@
 // hb_fan_matter: one Harbor Breeze fan as a Matter Fan device over Thread.
 //
 // Fan endpoint with the MultiSpeed feature only (SpeedMax 3, FanModeSequence Off/Low/Med/High).
-// fan_control.cpp maps Matter writes to a speed (resuming the last speed on "turn on"),
+// fan_control.cpp maps Matter writes to a speed (turning on goes to the speed Home asked for),
 // fan_rf.c debounces and transmits it through the CC1101 (with a high kick-start from off) and,
 // between sends, listens on GDO2 for the fan's own remote so Home follows it (no re-send),
-// and the DIP code and last speeds live in NVS (hbfan_config.cpp). See STATUS.md.
+// and the DIP code and last speeds live in NVS (hbfan_config.cpp). See docs/notes/STATUS.md.
 //
 // Console: `matter esp hbfan [dip <dddd> | log [n|all] | log clear | now]`, `matter device factoryreset`,
 // `matter onboardingcodes ble`. Events are kept across reboots in the evlog partition (evlog.c).

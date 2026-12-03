@@ -121,7 +121,7 @@ static void settle_work(intptr_t arg)
 
 // Runs on the Matter thread when Home should show what the fan is doing without anything being
 // transmitted: after a press of the fan's own remote (the remote is the authority; see
-// STATUS.md), or after an app request could not be sent.
+// docs/notes/STATUS.md), or after an app request could not be sent.
 static void report_work(intptr_t arg)
 {
     hbfan_speed_t speed = (hbfan_speed_t)arg;

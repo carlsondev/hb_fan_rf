@@ -152,6 +152,7 @@ The board (Fan Bridge v1.0) is designed: see `hw/README.md` (KiCad 7 project, JL
 - Sub-GHz connector: edge-launch SMA (BWSMA-KE-P001, C496550) on the right edge, so the board needs JLC Standard PCBA. No u.FL or helical footprint. The RF traces are a few mm long, so they are treated as lumped, not as 50 Ohm CPW.
 - Size and edges: 40 x 44 mm, 2 layers. USB-C is on the bottom edge and the SMA on the right edge, not opposite edges.
 - Tooling: KiCad 7, not 8.
+- Pins: the board keeps the breadboard pins (MISO 0, CS 1, GDO0 10). The perfboard later moved to MISO 1, CS 22, GDO0 12, which is what `hb_board_pins.h` holds now, so the firmware needs a per-board pin set.
 
 ## Recommendation
 
