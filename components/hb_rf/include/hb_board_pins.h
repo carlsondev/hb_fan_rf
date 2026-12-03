@@ -1,6 +1,7 @@
-// ESP32-H2-DevKitM-1 to CC1101 wiring, shared by the RF test app and the Matter app.
-// Perfboard build (2026-11-23): CS 22, MISO 1, GDO0 12. STATUS.md "Wiring" and
-// docs/wiring_perfboard.svg still show the breadboard mapping (CS 1, MISO 0, GDO0 10).
+// ESP32-H2 to CC1101 wiring, shared by the RF test app and the Matter app.
+// These are the soldered perfboard pins (2026-11-23): CS 22, MISO 1, GDO0 12.
+// The Fan Bridge v1.0 board (hw/) was laid out for the earlier breadboard pins
+// (MISO 0, CS 1, GDO0 10; FW_PINS in hw/scripts/design.py), so it needs its own pin set before it is flashed.
 // Avoid GPIO 2, 3, 8, 9, 25 (strapping, LED, BOOT), 23/24 (console UART), 26/27 (USB).
 #pragma once
 
