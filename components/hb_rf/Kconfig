@@ -1,0 +1,18 @@
+menu "HB fan bridge board"
+
+    choice HB_BOARD
+        prompt "Board"
+        default HB_BOARD_PERFBOARD
+        help
+            Which hardware the firmware runs on. This sets the CC1101 pins in
+            hb_board_pins.h. Flashing a build for the wrong board puts CC1101
+            signals on the other board's LED or SPI pins.
+
+        config HB_BOARD_PERFBOARD
+            bool "Perfboard (ESP32-H2-DevKitM-1 + Elecrow CC1101)"
+
+        config HB_BOARD_FAN_BRIDGE_V1
+            bool "Fan Bridge v1.0 (JLCPCB-assembled board in hw/)"
+    endchoice
+
+endmenu
