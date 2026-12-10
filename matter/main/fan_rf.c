@@ -477,6 +477,8 @@ esp_err_t fan_rf_start(hbfan_speed_t assumed_sent, fan_rf_settled_cb_t settled_c
         .pin_cs = HB_PIN_CS,
         .freq_hz = HB_CARRIER_HZ,
     };
+    ESP_LOGI(TAG, "board: %s (SCK %d, MOSI %d, MISO %d, CS %d, GDO0 %d, GDO2 %d)", HB_BOARD_NAME,
+             HB_PIN_SCK, HB_PIN_MOSI, HB_PIN_MISO, HB_PIN_CS, HB_PIN_GDO0, HB_PIN_GDO2);
     esp_err_t err = cc1101_init(&radio);
     // ESP_ERR_NOT_FOUND: SPI is up but the chip did not answer (loose wire); the RF task keeps
     // trying to bring it back. Any other error means the SPI bus itself could not be set up.

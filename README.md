@@ -7,7 +7,7 @@ Firmware and hardware for controlling old Harbor Breeze RF ceiling fans (Rhine 7
 - Protocol decoded and confirmed on all three fans (Living Room 0001, Bedroom 1100, Greenhouse 1001). See [docs/protocol.md](docs/protocol.md).
 - Matter app (`matter/`) controls the Living Room fan from Apple Home and follows presses of the physical remote.
 - Hardware in use: one soldered perfboard unit (ESP32-H2-DevKitM-1 with an Elecrow CC1101 module underneath). See [docs/perfboard.md](docs/perfboard.md).
-- Fan Bridge v1.0, a factory-assembled board, is designed and waiting on parts before the JLCPCB assembly order. See [hw/README.md](hw/README.md). The firmware does not support it yet (different pins and LEDs, see below).
+- Fan Bridge v1.0, a factory-assembled board, is designed and waiting on parts before the JLCPCB assembly order. See [hw/README.md](hw/README.md). Build the firmware for it with the Fan Bridge board selected (see Pins below).
 
 ## Repository layout
 
@@ -61,15 +61,24 @@ gcc -Wall -Wextra -Werror -I../matter/main ../matter/main/fan_logic.c test_fan_l
 
 ## Pins
 
-Both apps take their pins from `components/hb_rf/include/hb_board_pins.h`. The current values are the perfboard's:
+Both apps take their pins from `components/hb_rf/include/hb_board_pins.h`, which picks a pin set by board (menuconfig: "HB fan bridge board" > "Board"). The default is the perfboard.
 
-| CC1101 | ESP32-H2 GPIO |
-|---|---|
-| SCK | 4 |
-| SI (MOSI) | 5 |
-| SO (MISO) | 1 |
-| CSN | 22 |
-| GDO0 (TX data, RMT) | 12 |
-| GDO2 (RX data) | 11 |
+| CC1101 | Perfboard | Fan Bridge v1.0 |
+|---|---|---|
+| SCK | 4 | 4 |
+| SI (MOSI) | 5 | 5 |
+| SO (MISO) | 1 | 0 |
+| CSN | 22 | 1 |
+| GDO0 (TX data, RMT) | 12 | 10 |
+| GDO2 (RX data) | 11 | 11 |
 
-Fan Bridge v1.0 was laid out for the earlier breadboard pins (SO 0, CSN 1, GDO0 10; SCK, SI and GDO2 the same) and puts its LEDs on GPIO 12, 13 and 22. Firmware built from `main` must not be flashed to that board until a board selection is added to `hb_board_pins.h`.
+Fan Bridge v1.0 also has discrete LEDs on GPIO 12 (red), 13 (green) and 22 (blue), so a perfboard build drives its LEDs instead of the CC1101. Never flash a perfboard build to it. To build for Fan Bridge v1.0, either pick it in `idf.py menuconfig`, or start from a fresh `sdkconfig` and add the board fragment:
+
+```
+# RF test app (repo root)
+rm -f sdkconfig && idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.board.fan_bridge_v1" build
+# Matter app (matter/)
+rm -f sdkconfig && idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.board.fan_bridge_v1" build
+```
+
+Both apps log the board and pins at boot (`board: Fan Bridge v1.0 (SCK 4, ...)`), so check that line after flashing. The RF test app's LED and BOOT-button code still assumes the DevKit's WS2812 on GPIO 8; on Fan Bridge v1.0 the test-mode LED does nothing until that is ported.

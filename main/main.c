@@ -144,6 +144,8 @@ void app_main(void)
         .pin_cs = HB_PIN_CS,
         .freq_hz = HB_CARRIER_HZ,
     };
+    ESP_LOGI(TAG, "board: %s (SCK %d, MOSI %d, MISO %d, CS %d, GDO0 %d, GDO2 %d)", HB_BOARD_NAME,
+             HB_PIN_SCK, HB_PIN_MOSI, HB_PIN_MISO, HB_PIN_CS, HB_PIN_GDO0, HB_PIN_GDO2);
     esp_err_t err = cc1101_init(&radio);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "CC1101 init failed: %s", esp_err_to_name(err));
