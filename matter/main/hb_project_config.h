@@ -7,6 +7,12 @@
 // membership and certified DACs. Home will keep saying "Uncertified Accessory".
 #pragma once
 
+#include "sdkconfig.h"
+
 #define CHIP_DEVICE_CONFIG_DEVICE_VENDOR_NAME "carlsondev"
 #define CHIP_DEVICE_CONFIG_DEVICE_PRODUCT_NAME "Harbor Breeze RF Bridge"
+#if defined(CONFIG_HB_BOARD_FAN_BRIDGE_V1)
+#define CHIP_DEVICE_CONFIG_DEFAULT_DEVICE_HARDWARE_VERSION_STRING "Fan Bridge v1.0"
+#else
 #define CHIP_DEVICE_CONFIG_DEFAULT_DEVICE_HARDWARE_VERSION_STRING "Perfboard v1"
+#endif

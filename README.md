@@ -78,7 +78,7 @@ Fan Bridge v1.0 also has discrete LEDs on GPIO 12 (red), 13 (green) and 22 (blue
 # RF test app (repo root)
 rm -f sdkconfig && idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.board.fan_bridge_v1" build
 # Matter app (matter/)
-rm -f sdkconfig && idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.board.fan_bridge_v1" build
+rm -f sdkconfig && idf.py -D IDF_TARGET=esp32h2 -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.board.fan_bridge_v1" build
 ```
 
 Both apps log the board and pins at boot (`board: Fan Bridge v1.0 (SCK 4, ...)`), so check that line after flashing. On Fan Bridge v1.0 the console is on the USB-C port (USB Serial/JTAG, `/dev/cu.usbmodem*` on a Mac) and the RF test app's test mode drives the discrete LEDs.
