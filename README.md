@@ -81,4 +81,4 @@ rm -f sdkconfig && idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bo
 rm -f sdkconfig && idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.board.fan_bridge_v1" build
 ```
 
-Both apps log the board and pins at boot (`board: Fan Bridge v1.0 (SCK 4, ...)`), so check that line after flashing. The RF test app's LED and BOOT-button code still assumes the DevKit's WS2812 on GPIO 8; on Fan Bridge v1.0 the test-mode LED does nothing until that is ported.
+Both apps log the board and pins at boot (`board: Fan Bridge v1.0 (SCK 4, ...)`), so check that line after flashing. On Fan Bridge v1.0 the console is on the USB-C port (USB Serial/JTAG, `/dev/cu.usbmodem*` on a Mac) and the RF test app's test mode drives the discrete LEDs.

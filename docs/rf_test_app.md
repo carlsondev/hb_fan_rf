@@ -60,4 +60,4 @@ Uses the DevKit's BOOT button (GPIO 9) and RGB LED (WS2812 on GPIO 8). Power the
 | 6 | Greenhouse high |
 | 7 | Bedroom off |
 
-Each step sends 10 repeats at the current carrier. Fan Bridge v1.0 has discrete LEDs instead of the WS2812, so this mode needs an LED change before it works on that board.
+Each step sends 10 repeats at the current carrier. On Fan Bridge v1.0 the same colors show on the discrete red, green and blue LEDs, each fully on or off (purple is red + blue, white is all three).
