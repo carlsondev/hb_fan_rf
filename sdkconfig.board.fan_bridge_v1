@@ -1,0 +1,6 @@
+# Fan Bridge v1.0 board pins. Build with:
+#   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.board.fan_bridge_v1" build
+# (delete sdkconfig first if it exists, or pick the board in menuconfig instead).
+CONFIG_HB_BOARD_FAN_BRIDGE_V1=y
+# The USB-C port is the H2's own USB Serial/JTAG; UART0 is only on test pads.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

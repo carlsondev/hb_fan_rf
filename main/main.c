@@ -144,6 +144,8 @@ void app_main(void)
         .pin_cs = HB_PIN_CS,
         .freq_hz = HB_CARRIER_HZ,
     };
+    ESP_LOGI(TAG, "board: %s (SCK %d, MOSI %d, MISO %d, CS %d, GDO0 %d, GDO2 %d)", HB_BOARD_NAME,
+             HB_PIN_SCK, HB_PIN_MOSI, HB_PIN_MISO, HB_PIN_CS, HB_PIN_GDO0, HB_PIN_GDO2);
     esp_err_t err = cc1101_init(&radio);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "CC1101 init failed: %s", esp_err_to_name(err));
@@ -155,8 +157,13 @@ void app_main(void)
     esp_console_repl_t *repl = NULL;
     esp_console_repl_config_t repl_cfg = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
     repl_cfg.prompt = "fan>";
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG  // Fan Bridge v1.0: the USB-C port is the H2's own USB
+    esp_console_dev_usb_serial_jtag_config_t usb_cfg = ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&usb_cfg, &repl_cfg, &repl));
+#else
     esp_console_dev_uart_config_t uart_cfg = ESP_CONSOLE_DEV_UART_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_console_new_repl_uart(&uart_cfg, &repl_cfg, &repl));
+#endif
 
     esp_console_register_help_command();
     register_cmd("info", "CC1101 part/version/state", cmd_info);

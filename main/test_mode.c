@@ -8,12 +8,15 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hb_board_pins.h"
 #include "hb_fan_frame.h"
 #include "hb_fan_tx.h"
+#ifndef HB_PIN_LED_R
 #include "led_strip.h"
+#endif
 
 #define PIN_BUTTON 9  // BOOT button, active low. Do not hold during reset (download mode).
-#define PIN_LED 8     // onboard addressable RGB LED
+#define PIN_LED 8     // DevKit addressable RGB LED (boards without HB_PIN_LED_*)
 
 #define TEST_REPEATS 10
 #define LONG_PRESS_MS 1000
@@ -53,8 +56,28 @@ static const step_t k_steps[] = {
 };
 #define NUM_STEPS ((int)(sizeof(k_steps) / sizeof(k_steps[0])))
 
-static led_strip_handle_t s_led;
 static volatile int s_step;  // 0-based
+
+#ifdef HB_PIN_LED_R
+// Discrete red, green and blue LEDs: each is just on or off.
+static void led(const rgb_t *c)
+{
+    gpio_set_level(HB_PIN_LED_R, c->r > 0);
+    gpio_set_level(HB_PIN_LED_G, c->g > 0);
+    gpio_set_level(HB_PIN_LED_B, c->b > 0);
+}
+
+static void led_init(void)
+{
+    const gpio_config_t leds = {
+        .pin_bit_mask = 1ULL << HB_PIN_LED_R | 1ULL << HB_PIN_LED_G | 1ULL << HB_PIN_LED_B,
+        .mode = GPIO_MODE_OUTPUT,
+    };
+    ESP_ERROR_CHECK(gpio_config(&leds));
+    led(&k_off);
+}
+#else
+static led_strip_handle_t s_led;
 
 static void led(const rgb_t *c)
 {
@@ -64,6 +87,26 @@ static void led(const rgb_t *c)
     led_strip_set_pixel(s_led, 0, c->r, c->g, c->b);
     led_strip_refresh(s_led);
 }
+
+static void led_init(void)
+{
+    led_strip_config_t strip_cfg = {
+        .strip_gpio_num = PIN_LED,
+        .max_leds = 1,
+        .led_model = LED_MODEL_WS2812,
+        .color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB,
+    };
+    led_strip_rmt_config_t rmt_cfg = {
+        .clk_src = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz = 16 * 1000 * 1000,  // divides the H2's 32 MHz RMT clock exactly
+    };
+    esp_err_t err = led_strip_new_rmt_device(&strip_cfg, &rmt_cfg, &s_led);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "RGB LED unavailable (%s); button still works", esp_err_to_name(err));
+        s_led = NULL;
+    }
+}
+#endif
 
 static void blink(const rgb_t *c, int n, int on_ms, int off_ms)
 {
@@ -154,21 +197,7 @@ static void button_task(void *arg)
 
 void test_mode_start(bool radio_ok)
 {
-    led_strip_config_t strip_cfg = {
-        .strip_gpio_num = PIN_LED,
-        .max_leds = 1,
-        .led_model = LED_MODEL_WS2812,
-        .color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB,
-    };
-    led_strip_rmt_config_t rmt_cfg = {
-        .clk_src = RMT_CLK_SRC_DEFAULT,
-        .resolution_hz = 16 * 1000 * 1000,  // divides the H2's 32 MHz RMT clock exactly
-    };
-    esp_err_t err = led_strip_new_rmt_device(&strip_cfg, &rmt_cfg, &s_led);
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "RGB LED unavailable (%s); button still works", esp_err_to_name(err));
-        s_led = NULL;
-    }
+    led_init();
 
     const gpio_config_t btn = {
         .pin_bit_mask = 1ULL << PIN_BUTTON,

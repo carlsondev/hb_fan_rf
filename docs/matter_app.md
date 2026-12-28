@@ -25,7 +25,7 @@ Erase on the first flash, and after the RF test app has been on the board (it ov
 2. Pair in Apple Home: Add Accessory, More options / "My Accessory Isn't Shown Here", then the test setup code 3497-011-2332. Home says "Uncertified Accessory"; choose Add Anyway. `matter onboardingcodes ble` prints the codes.
 3. If re-adding after removing the accessory fails (PASE error 38), run `matter device factoryreset` and add it again. Holding BOOT for 5 s and releasing also factory-resets.
 
-Home shows vendor "carlsondev", model "Harbor Breeze RF Bridge", hardware "Perfboard v1" and a serial `HBRF-<last 3 MAC bytes>` (written to the factory NVS namespace on first boot). VID/PID stay at the test values 0xFFF1/0x8000, because the example attestation certificate is issued for them.
+Home shows vendor "carlsondev", model "Harbor Breeze RF Bridge", hardware "Perfboard v1" or "Fan Bridge v1.0" (by board choice) and a serial `HBRF-<last 3 MAC bytes>` (written to the factory NVS namespace on first boot). VID/PID stay at the test values 0xFFF1/0x8000, because the example attestation certificate is issued for them.
 
 A remote "learn" mode (hold BOOT, press the fan's remote, store the address it heard) is planned for Fan Bridge v1.0 but not written yet.
 

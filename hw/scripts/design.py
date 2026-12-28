@@ -4,8 +4,8 @@ gen_sch.py builds the KiCad schematic from this, and gen_pcb.py builds the board
 schematic's exported netlist, so the two can't drift apart.
 """
 
-# CC1101 GPIOs on this board. These are the breadboard pins; hb_board_pins.h now holds the
-# perfboard's (MISO 1, CS 22, GDO0 12), so firmware for this board needs its own pin set.
+# CC1101 GPIOs on this board (the breadboard pins). Must match the CONFIG_HB_BOARD_FAN_BRIDGE_V1
+# block in components/hb_rf/include/hb_board_pins.h; the perfboard block uses MISO 1, CS 22, GDO0 12.
 FW_PINS = {"SCK": 4, "MOSI": 5, "MISO": 0, "CS": 1, "GDO0": 10, "GDO2": 11}
 
 R0402 = "Resistor_SMD:R_0402_1005Metric"
